@@ -20,6 +20,36 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
+
+      - name: Setup NDK
+        uses: nttld/setup-ndk@v1
+        id: setup-ndk
+        with:
+          ndk-version: r27c
+          add-to-path: true
+
+      - name: Compile Stockfish for Android
+        env:
+          ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
+        run: |
+          export PATH="${{ steps.setup-ndk.outputs.ndk-path }}/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
+          export ANDROID_NDK_ROOT="$ANDROID_NDK_HOME"
+          echo "=== Cek compiler NDK ==="
+          which aarch64-linux-android29-clang++ || echo "Compiler masih tidak ditemukan!"
+          echo "=== Clone Stockfish ==="
+          git clone --depth 1 https://github.com/official-stockfish/Stockfish.git /tmp/sf
+          cd /tmp/sf/src
+          echo "=== Compile Stockfish ==="
+          make -j build ARCH=armv8 COMP=ndk
+          make strip ARCH=armv8 COMP=ndk
+          echo "=== Copy binary ke assets ==="
+          mkdir -p $GITHUB_WORKSPACE/app/src/main/assets
+          cp stockfish $GITHUB_WORKSPACE/app/src/main/assets/stockfish
+          chmod +x $GITHUB_WORKSPACE/app/src/main/assets/stockfish
+          echo "=== Verifikasi binary ==="
+          file $GITHUB_WORKSPACE/app/src/main/assets/stockfish
 
       - name: Setup NDK
         uses: nttld/setup-ndk@v1
@@ -48,9 +78,21 @@ jobs:
       - name: Build Debug APK
         run: ./gradlew assembleDebug --stacktrace --no-daemon
 
+      - name: Find APK files
+        if: always()
+        run: |
+          echo "=== Mencari semua file APK ==="
+          find . -name "*.apk" -type f 2>/dev/null || echo "Tidak ada APK ditemukan"
+          echo "=== Isi folder build/outputs ==="
+          ls -laR app/build/outputs/ 2>/dev/null || echo "Folder build/outputs tidak ada"
+
       - name: Upload APK
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: NovaChess-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: |
+            **/build/outputs/apk/**/*.apk
+            **/*.apk
           retention-days: 30
+          if-no-files-found: warn
