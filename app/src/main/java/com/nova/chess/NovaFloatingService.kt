@@ -342,9 +342,8 @@ class NovaFloatingService : Service() {
             try {
                 val f = NovaCaptureService.latestFrame
                 if (f == null) { Thread.sleep(500); continue }
-                val r = NovaAnalysisEngine.analyze(f, skill, depth) ?: run {
-                    Thread.sleep(800); continue
-                }
+                val r = NovaAnalysisEngine.analyze(f, skill, depth)
+                if (r == null) { Thread.sleep(800); continue }
                 ui.post { showResult(r) }
                 if (r.turn != playColor) { Thread.sleep(500); continue }
                 if (r.fen == lastFen) { Thread.sleep(500); continue }
