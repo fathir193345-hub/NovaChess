@@ -23,6 +23,16 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
 
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
       - name: Setup NDK
         uses: nttld/setup-ndk@v1
         id: setup-ndk
@@ -63,11 +73,23 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x ./gradlew
 
-      - name: Build Debug APK
+      - name: Build Debug APK (with retry)
         run: |
           set +e
-          ./gradlew assembleDebug --stacktrace --no-daemon --console=plain > /tmp/build.log 2>&1
-          EXIT=$?
+          for attempt in 1 2 3; do
+            echo "=== Attempt $attempt ==="
+            ./gradlew assembleDebug --stacktrace --no-daemon --console=plain > /tmp/build.log 2>&1
+            EXIT=$?
+            if [ $EXIT -eq 0 ]; then
+              break
+            fi
+            if grep -q "429" /tmp/build.log; then
+              echo "Rate limit hit, waiting 60s before retry..."
+              sleep 60
+            else
+              break
+            fi
+          done
           echo "========================================"
           echo "EXIT CODE: $EXIT"
           echo "========================================"
