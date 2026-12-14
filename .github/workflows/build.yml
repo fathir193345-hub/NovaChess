@@ -57,9 +57,21 @@ jobs:
       - name: Build Debug APK
         run: ./gradlew assembleDebug --stacktrace --no-daemon
 
+      - name: Find APK files
+        if: always()
+        run: |
+          echo "=== Mencari semua file APK ==="
+          find . -name "*.apk" -type f 2>/dev/null || echo "Tidak ada APK ditemukan"
+          echo "=== Isi folder build/outputs ==="
+          ls -laR app/build/outputs/ 2>/dev/null || echo "Folder build/outputs tidak ada"
+
       - name: Upload APK
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: NovaChess-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: |
+            **/build/outputs/apk/**/*.apk
+            **/*.apk
           retention-days: 30
+          if-no-files-found: warn
