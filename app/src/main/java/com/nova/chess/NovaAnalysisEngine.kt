@@ -5,9 +5,13 @@ import kotlin.math.exp
 
 object NovaAnalysisEngine {
     data class Result(
-        val bestMove: String, val uci: String,
-        val winPercent: String, val winProgress: Int, val evalText: String,
-        val turn: String, val fen: String,
+        val bestMove: String,
+        val uci: String,
+        val winPercent: String,
+        val winProgress: Int,
+        val evalText: String,
+        val turn: String,
+        val fen: String,
         val bx: Int, val by: Int, val bw: Int, val bh: Int,
         val whiteBottom: Boolean)
 
@@ -32,14 +36,16 @@ object NovaAnalysisEngine {
 
     private fun fmt(u: String): String {
         if (u.length < 4) return u
-        return "${u.substring(0,2)}→${u.substring(2,4)}" + if (u.length > 4) "=${u[4]}" else ""
+        return "${u.substring(0, 2)}→${u.substring(2, 4)}" +
+            if (u.length > 4) "=${u[4]}" else ""
     }
 
     private fun calcWin(cp: Int?, mate: Int?, turn: String): Pair<String, Int> {
         mate?.let {
-            val wfs = it > 0; val isW = turn == "w"
-            val w = if (isW) wfs else !wfs
-            return if (w) Pair("100%", 100) else Pair("0%", 0)
+            val wfs = it > 0
+            val isW = turn == "w"
+            val winW = if (isW) wfs else !wfs
+            return if (winW) Pair("100%", 100) else Pair("0%", 0)
         }
         val e = cp ?: 0
         val wp = 50.0 + 50.0 * (2.0 / (1.0 + exp(-0.00368208 * e)) - 1.0)

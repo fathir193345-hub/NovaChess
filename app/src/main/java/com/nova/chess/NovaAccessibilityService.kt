@@ -11,7 +11,7 @@ class NovaAccessibilityService : AccessibilityService() {
 
     companion object {
         @Volatile var instance: NovaAccessibilityService? = null
-        fun isReady() = instance != null
+        fun isReady(): Boolean = instance != null
     }
 
     private val ui = Handler(Looper.getMainLooper())
@@ -20,8 +20,11 @@ class NovaAccessibilityService : AccessibilityService() {
         super.onServiceConnected()
         instance = this
     }
+
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
+
     override fun onInterrupt() {}
+
     override fun onDestroy() {
         instance = null
         super.onDestroy()
@@ -31,7 +34,8 @@ class NovaAccessibilityService : AccessibilityService() {
         try {
             val p = Path().apply { moveTo(x, y) }
             val g = GestureDescription.Builder()
-                .addStroke(GestureDescription.StrokeDescription(p, 0L, 60L)).build()
+                .addStroke(GestureDescription.StrokeDescription(p, 0L, 60L))
+                .build()
             dispatchGesture(g, object : GestureResultCallback() {
                 override fun onCompleted(d: GestureDescription?) {
                     ui.postDelayed({ cb?.invoke() }, 200)
@@ -45,7 +49,8 @@ class NovaAccessibilityService : AccessibilityService() {
         try {
             val p = Path().apply { moveTo(fx, fy); lineTo(tx, ty) }
             val g = GestureDescription.Builder()
-                .addStroke(GestureDescription.StrokeDescription(p, 0L, 250L)).build()
+                .addStroke(GestureDescription.StrokeDescription(p, 0L, 250L))
+                .build()
             dispatchGesture(g, object : GestureResultCallback() {
                 override fun onCompleted(d: GestureDescription?) {
                     ui.postDelayed({ cb?.invoke() }, 200)

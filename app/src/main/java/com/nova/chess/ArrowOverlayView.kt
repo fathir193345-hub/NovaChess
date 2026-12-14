@@ -16,18 +16,21 @@ class ArrowOverlayView @JvmOverloads constructor(
     private var vis = false
 
     private val lp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#66BB6A"); strokeWidth = 12f
-        style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND
+        color = Color.parseColor("#66BB6A")
+        strokeWidth = 12f
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
     }
     private val hp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#66BB6A"); style = Paint.Style.FILL
+        color = Color.parseColor("#66BB6A")
+        style = Paint.Style.FILL
     }
 
     fun setArrow(uci: String, bx: Int, by: Int, bw: Int, bh: Int, wb: Boolean) {
         try {
             if (uci.length < 4) { vis = false; invalidate(); return }
-            val f = px(uci.substring(0,2), bx, by, bw, bh, wb)
-            val t = px(uci.substring(2,4), bx, by, bw, bh, wb)
+            val f = px(uci.substring(0, 2), bx, by, bw, bh, wb)
+            val t = px(uci.substring(2, 4), bx, by, bw, bh, wb)
             fx = f[0]; fy = f[1]; tx = t[0]; ty = t[1]
             vis = true; invalidate()
         } catch (_: Exception) { vis = false }
@@ -43,7 +46,8 @@ class ArrowOverlayView @JvmOverloads constructor(
     fun clear() { vis = false; invalidate() }
 
     private fun px(sq: String, bx: Int, by: Int, bw: Int, bh: Int, wb: Boolean): FloatArray {
-        val f = sq[0] - 'a'; val r = sq[1] - '1'
+        val f = sq[0] - 'a'
+        val r = sq[1] - '1'
         val cx = bx + (f + 0.5f) * (bw / 8f)
         val cy = if (wb) by + (7 - r + 0.5f) * (bh / 8f)
                  else by + (r + 0.5f) * (bh / 8f)
@@ -56,12 +60,14 @@ class ArrowOverlayView @JvmOverloads constructor(
         try {
             canvas.drawLine(fx, fy, tx, ty, lp)
             val a = atan2(ty - fy, tx - fx)
-            val hl = 40f; val hw = (32.0 * Math.PI / 180.0).toFloat()
+            val hl = 40f
+            val hw = (32.0 * Math.PI / 180.0).toFloat()
             val p = Path()
             p.moveTo(tx, ty)
             p.lineTo(tx - hl * cos(a - hw), ty - hl * sin(a - hw))
             p.lineTo(tx - hl * cos(a + hw), ty - hl * sin(a + hw))
-            p.close(); canvas.drawPath(p, hp)
+            p.close()
+            canvas.drawPath(p, hp)
         } catch (_: Exception) {}
     }
 }

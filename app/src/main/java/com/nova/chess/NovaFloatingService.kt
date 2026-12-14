@@ -6,8 +6,15 @@ import android.graphics.PixelFormat
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import android.view.*
-import android.widget.*
+import android.view.Gravity
+import android.view.LayoutInflater
+import android.view.MotionEvent
+import android.view.View
+import android.view.WindowManager
+import android.widget.ImageView
+import android.widget.ProgressBar
+import android.widget.TextView
+import android.widget.Toast
 import kotlin.concurrent.thread
 import kotlin.math.abs
 import kotlin.random.Random
@@ -34,8 +41,10 @@ class NovaFloatingService : Service() {
     private var skill = 20
     private var playColor = "w"
 
-    private var iX = 0; private var iY = 0
-    private var iTX = 0f; private var iTY = 0f
+    private var iX = 0
+    private var iY = 0
+    private var iTX = 0f
+    private var iTY = 0f
     private var drag = false
 
     override fun onStartCommand(i: Intent?, f: Int, s: Int): Int {
@@ -54,11 +63,15 @@ class NovaFloatingService : Service() {
         fv = LayoutInflater.from(this).inflate(R.layout.floating_button, null)
         logo = fv.findViewById(R.id.novaLogo)
         val sp = (56 * resources.displayMetrics.density).toInt()
-        params = WindowManager.LayoutParams(sp, sp,
+        params = WindowManager.LayoutParams(
+            sp, sp,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
-            PixelFormat.TRANSLUCENT).apply {
-            gravity = Gravity.TOP or Gravity.START; x = 32; y = 400
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            x = 32
+            y = 400
         }
         wm.addView(fv, params)
         val sl = 12
@@ -66,18 +79,24 @@ class NovaFloatingService : Service() {
             when (e.action) {
                 MotionEvent.ACTION_DOWN -> {
                     iX = params.x; iY = params.y
-                    iTX = e.rawX; iTY = e.rawY; drag = false; true
+                    iTX = e.rawX; iTY = e.rawY; drag = false
+                    true
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    val dx = (e.rawX - iTX).toInt(); val dy = (e.rawY - iTY).toInt()
+                    val dx = (e.rawX - iTX).toInt()
+                    val dy = (e.rawY - iTY).toInt()
                     if (abs(dx) > sl || abs(dy) > sl) drag = true
                     if (drag) {
-                        params.x = iX + dx; params.y = iY + dy
+                        params.x = iX + dx
+                        params.y = iY + dy
                         wm.updateViewLayout(fv, params)
                     }
                     true
                 }
-                MotionEvent.ACTION_UP -> { if (!drag) v.performClick(); true }
+                MotionEvent.ACTION_UP -> {
+                    if (!drag) v.performClick()
+                    true
+                }
                 else -> false
             }
         }
@@ -94,7 +113,8 @@ class NovaFloatingService : Service() {
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-                PixelFormat.TRANSLUCENT)
+                PixelFormat.TRANSLUCENT
+            )
             p.gravity = Gravity.TOP or Gravity.START
             wm.addView(a, p)
             arrowView = a
@@ -112,9 +132,11 @@ class NovaFloatingService : Service() {
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
-                PixelFormat.TRANSLUCENT).apply {
+                PixelFormat.TRANSLUCENT
+            ).apply {
                 gravity = Gravity.TOP or Gravity.START
-                x = params.x + sp + 8; y = params.y
+                x = params.x + sp + 8
+                y = params.y
             }
             mv.findViewById<TextView>(R.id.menuScan).setOnClickListener {
                 hideAll(); doScanOnce()
@@ -125,19 +147,22 @@ class NovaFloatingService : Service() {
             }
             mv.findViewById<TextView>(R.id.menuPlay).apply {
                 text = if (isAutoPlay) "🎮  Play OFF" else "🎮  Auto Play"
-                setOnClickListener { hideAll(); showPlayMenu() }
+                setOnClickListener {
+                    hideAll()
+                    if (isAutoPlay) toggleAutoPlay() else showPlayMenu()
+                }
             }
             mv.findViewById<TextView>(R.id.menuClose).setOnClickListener {
                 hideAll(); stopSelf()
             }
-            wm.addView(mv, mp); menuView = mv
+            wm.addView(mv, mp)
+            menuView = mv
         } catch (e: Exception) {
             Toast.makeText(this, "Menu: ${e.message}", Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun showPlayMenu() {
-        if (isAutoPlay) { toggleAutoPlay(); return }
         try {
             val mv = LayoutInflater.from(this).inflate(R.layout.autoplay_menu, null)
             val sp = (56 * resources.displayMetrics.density).toInt()
@@ -146,29 +171,32 @@ class NovaFloatingService : Service() {
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
-                PixelFormat.TRANSLUCENT).apply {
+                PixelFormat.TRANSLUCENT
+            ).apply {
                 gravity = Gravity.TOP or Gravity.START
-                x = params.x + sp + 8; y = params.y
+                x = params.x + sp + 8
+                y = params.y
             }
             mv.findViewById<TextView>(R.id.lvlCupu).setOnClickListener {
-                startAutoPlay(0, 4); hideAll()
+                hideAll(); startAutoPlay(0, 4)
             }
             mv.findViewById<TextView>(R.id.lvlPemula).setOnClickListener {
-                startAutoPlay(5, 6); hideAll()
+                hideAll(); startAutoPlay(5, 6)
             }
             mv.findViewById<TextView>(R.id.lvlMenengah).setOnClickListener {
-                startAutoPlay(10, 8); hideAll()
+                hideAll(); startAutoPlay(10, 8)
             }
             mv.findViewById<TextView>(R.id.lvlMahir).setOnClickListener {
-                startAutoPlay(15, 12); hideAll()
+                hideAll(); startAutoPlay(15, 12)
             }
             mv.findViewById<TextView>(R.id.lvlPro).setOnClickListener {
-                startAutoPlay(20, 16); hideAll()
+                hideAll(); startAutoPlay(20, 16)
             }
             mv.findViewById<TextView>(R.id.lvlBack).setOnClickListener {
                 hideAll(); toggleMainMenu()
             }
-            wm.addView(mv, mp); playMenu = mv
+            wm.addView(mv, mp)
+            playMenu = mv
         } catch (e: Exception) {
             Toast.makeText(this, "Play menu: ${e.message}", Toast.LENGTH_SHORT).show()
         }
@@ -190,10 +218,13 @@ class NovaFloatingService : Service() {
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
-                PixelFormat.TRANSLUCENT).apply {
-                gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; y = 100
+                PixelFormat.TRANSLUCENT
+            ).apply {
+                gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+                y = 100
             }
-            wm.addView(rv, rp); resultView = rv
+            wm.addView(rv, rp)
+            resultView = rv
         } catch (_: Exception) {}
     }
 
@@ -222,7 +253,7 @@ class NovaFloatingService : Service() {
         }
         rv.findViewById<TextView>(R.id.resultPercent)?.setTextColor(
             android.graphics.Color.parseColor(c))
-        if (arrowView != null && r.uci.length >= 4) {
+        if (r.uci.length >= 4) {
             arrowView?.setArrow(r.uci, r.bx, r.by, r.bw, r.bh, r.whiteBottom)
             arrowView?.setColor(if (r.winProgress >= 50) "#66BB6A" else "#EF5350")
         }
@@ -245,9 +276,11 @@ class NovaFloatingService : Service() {
 
     private fun toggleAutoAnalyze() {
         isAutoAnalyze = !isAutoAnalyze
-        Toast.makeText(this,
+        Toast.makeText(
+            this,
             if (isAutoAnalyze) "Auto Analisis ON" else "Auto Analisis OFF",
-            Toast.LENGTH_SHORT).show()
+            Toast.LENGTH_SHORT
+        ).show()
         if (isAutoAnalyze) {
             analyzeThread = thread {
                 while (isAutoAnalyze) {
@@ -256,26 +289,43 @@ class NovaFloatingService : Service() {
                 }
             }
         } else {
-            analyzeThread?.interrupt(); analyzeThread = null
+            analyzeThread?.interrupt()
+            analyzeThread = null
         }
     }
 
     private fun startAutoPlay(sk: Int, dp: Int) {
         if (!NovaAccessibilityService.isReady()) {
-            Toast.makeText(this,
+            Toast.makeText(
+                this,
                 "Aktifkan NOVA di Settings > Accessibility dulu!",
-                Toast.LENGTH_LONG).show()
+                Toast.LENGTH_LONG
+            ).show()
             try {
-                startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                startActivity(
+                    Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
             } catch (_: Exception) {}
             return
         }
         skill = sk
         depth = dp
+        try {
+            val f = NovaCaptureService.latestFrame
+            if (f != null) {
+                val d = BoardDetector.detect(f)
+                if (d != null) {
+                    playColor = d.fen.split(" ").getOrNull(1) ?: "w"
+                }
+            }
+        } catch (_: Exception) {}
         isAutoPlay = true
-        Toast.makeText(this,
-            "Auto Play ON (skill=$sk depth=$dp)", Toast.LENGTH_LONG).show()
+        Toast.makeText(
+            this,
+            "Auto Play ON (skill=$sk depth=$dp warna=$playColor)",
+            Toast.LENGTH_LONG
+        ).show()
         playThread = thread { autoPlayLoop() }
     }
 
@@ -296,24 +346,24 @@ class NovaFloatingService : Service() {
                     Thread.sleep(800); continue
                 }
                 ui.post { showResult(r) }
-                val turn = r.turn
-                if (turn != playColor) { Thread.sleep(500); continue }
+                if (r.turn != playColor) { Thread.sleep(500); continue }
                 if (r.fen == lastFen) { Thread.sleep(500); continue }
                 lastFen = r.fen
                 val uci = r.uci
                 if (uci.length < 4) { Thread.sleep(500); continue }
                 val fromSq = uci.substring(0, 2)
                 val toSq = uci.substring(2, 4)
-                val cw = r.bw / 8f; val ch = r.bh / 8f
-                val fromX = r.bx + (fromSq[0]-'a' + 0.5f) * cw
-                val fromY = if (r.whiteBottom) r.by + (7 - (fromSq[1]-'1') + 0.5f) * ch
-                            else r.by + ((fromSq[1]-'1') + 0.5f) * ch
-                val toX = r.bx + (toSq[0]-'a' + 0.5f) * cw
-                val toY = if (r.whiteBottom) r.by + (7 - (toSq[1]-'1') + 0.5f) * ch
-                          else r.by + ((toSq[1]-'1') + 0.5f) * ch
+                val cw = r.bw / 8f
+                val ch = r.bh / 8f
+                val fX = r.bx + (fromSq[0] - 'a' + 0.5f) * cw
+                val fY = if (r.whiteBottom) r.by + (7 - (fromSq[1] - '1') + 0.5f) * ch
+                         else r.by + ((fromSq[1] - '1') + 0.5f) * ch
+                val tX = r.bx + (toSq[0] - 'a' + 0.5f) * cw
+                val tY = if (r.whiteBottom) r.by + (7 - (toSq[1] - '1') + 0.5f) * ch
+                         else r.by + ((toSq[1] - '1') + 0.5f) * ch
                 val acc = NovaAccessibilityService.instance
                 if (acc == null) { Thread.sleep(500); continue }
-                acc.drag(fromX, fromY, toX, toY) {
+                acc.drag(fX, fY, tX, tY) {
                     try { Thread.sleep(Random.nextLong(1500, 3000)) } catch (_: Exception) {}
                 }
                 Thread.sleep(3000)

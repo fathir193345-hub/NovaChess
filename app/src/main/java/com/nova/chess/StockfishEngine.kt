@@ -8,6 +8,7 @@ object StockfishEngine {
     private var w: BufferedWriter? = null
     private var r: BufferedReader? = null
     private val lock = Any()
+
     @Volatile var lastEval: Int? = null
     @Volatile var lastMate: Int? = null
     private var curSkill = -1
@@ -24,7 +25,9 @@ object StockfishEngine {
             p = ProcessBuilder(bin.absolutePath).start()
             w = BufferedWriter(OutputStreamWriter(p!!.outputStream))
             r = BufferedReader(InputStreamReader(p!!.inputStream))
-            send("uci"); send("setoption name Threads value 2"); send("isready")
+            send("uci")
+            send("setoption name Threads value 2")
+            send("isready")
         } catch (_: Exception) { p = null }
     }
 
@@ -41,7 +44,8 @@ object StockfishEngine {
         synchronized(lock) {
             try {
                 if (p == null) return null
-                lastEval = null; lastMate = null
+                lastEval = null
+                lastMate = null
                 send("position fen $fen")
                 send("go depth $depth")
                 var line: String?
@@ -49,11 +53,15 @@ object StockfishEngine {
                     val l = line ?: continue
                     if (l.startsWith("info depth") && l.contains(" score ")) {
                         Regex("score mate (-?\\d+)").find(l)?.let {
-                            lastMate = it.groupValues[1].toIntOrNull() }
+                            lastMate = it.groupValues[1].toIntOrNull()
+                        }
                         Regex("score cp (-?\\d+)").find(l)?.let {
-                            lastEval = it.groupValues[1].toIntOrNull() }
+                            lastEval = it.groupValues[1].toIntOrNull()
+                        }
                     }
-                    if (l.startsWith("bestmove")) return l.split(" ").getOrNull(1)
+                    if (l.startsWith("bestmove")) {
+                        return l.split(" ").getOrNull(1)
+                    }
                 }
             } catch (_: Exception) {}
         }
@@ -61,6 +69,9 @@ object StockfishEngine {
     }
 
     private fun send(cmd: String) {
-        try { w?.write("$cmd\n"); w?.flush() } catch (_: Exception) {}
+        try {
+            w?.write("$cmd\n")
+            w?.flush()
+        } catch (_: Exception) {}
     }
 }

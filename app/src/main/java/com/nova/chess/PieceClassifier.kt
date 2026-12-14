@@ -29,7 +29,7 @@ object PieceClassifier {
     private fun isLight(cell: Mat): Boolean {
         try {
             val h = cell.rows(); val w = cell.cols()
-            val p = cell.submat(0, h/4, 0, w/4)
+            val p = cell.submat(0, h / 4, 0, w / 4)
             val g = Mat(); Imgproc.cvtColor(p, g, Imgproc.COLOR_RGBA2GRAY)
             val m = MatOfDouble(); val s = MatOfDouble()
             Core.meanStdDev(g, m, s)
@@ -68,8 +68,8 @@ object PieceClassifier {
                 val res = Mat()
                 Imgproc.matchTemplate(rs, tpl, res, Imgproc.TM_CCOEFF_NORMED)
                 val sc = Core.minMaxLoc(res).maxVal
-                val w = k.startsWith("w")
-                val bonus = if ((light && !w) || (!light && w)) 0.08 else 0.0
+                val isW = k.startsWith("w")
+                val bonus = if ((light && !isW) || (!light && isW)) 0.08 else 0.0
                 if (sc + bonus > best) { best = sc + bonus; name = k }
             }
             val th = if (r > 0.15) 0.35 else 0.45
@@ -77,7 +77,7 @@ object PieceClassifier {
         } catch (_: Exception) { return null }
     }
 
-    fun toFen(name: String): String = when (name) {
+    fun toFenNotation(name: String): String = when (name) {
         "wK" -> "K"; "wQ" -> "Q"; "wR" -> "R"; "wB" -> "B"; "wN" -> "N"; "wP" -> "P"
         "bK" -> "k"; "bQ" -> "q"; "bR" -> "r"; "bB" -> "b"; "bN" -> "n"; "bP" -> "p"
         else -> ""
