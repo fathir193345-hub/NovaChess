@@ -2,71 +2,84 @@ package com.nova.chess
 
 import android.content.Context
 import org.opencv.android.Utils
-import org.opencv.core.Core
-import org.opencv.core.Mat
-import org.opencv.core.MatOfDouble
-import org.opencv.core.Size
+import org.opencv.core.*
 import org.opencv.imgproc.Imgproc
 
 object PieceClassifier {
-
     private val templates = mutableMapOf<String, Mat>()
     private var initialized = false
+    private const val TPL = 64
 
     fun init(context: Context) {
         if (initialized) return
-        val symbols = listOf(
-            "wK","wQ","wR","wB","wN","wP",
-            "bK","bQ","bR","bB","bN","bP"
-        )
-        for (s in symbols) {
+        for (s in listOf("wK","wQ","wR","wB","wN","wP","bK","bQ","bR","bB","bN","bP")) {
             try {
                 val bmp = android.graphics.BitmapFactory.decodeStream(
-                    context.assets.open("pieces/$s.png")
-                )
-                val mat = Mat()
-                Utils.bitmapToMat(bmp, mat)
-                Imgproc.cvtColor(mat, mat, Imgproc.COLOR_RGBA2GRAY)
-                Imgproc.resize(mat, mat, Size(50.0, 50.0))
-                templates[s] = mat
+                    context.assets.open("pieces/$s.png"))
+                val m = Mat(); Utils.bitmapToMat(bmp, m)
+                Imgproc.cvtColor(m, m, Imgproc.COLOR_RGBA2GRAY)
+                Imgproc.resize(m, m, Size(TPL.toDouble(), TPL.toDouble()))
+                Imgproc.equalizeHist(m, m)
+                templates[s] = m
             } catch (_: Exception) {}
         }
         initialized = true
     }
 
-    fun classify(cell: Mat): String? {
-        if (templates.isEmpty()) return null
-
-        val gray = Mat()
-        Imgproc.cvtColor(cell, gray, Imgproc.COLOR_RGBA2GRAY)
-
-        val mean = MatOfDouble()
-        val std = MatOfDouble()
-        Core.meanStdDev(gray, mean, std)
-        if (std.toArray()[0] < 15.0) return null
-
-        val resized = Mat()
-        Imgproc.resize(gray, resized, Size(50.0, 50.0))
-
-        var bestScore = -1.0
-        var bestPiece: String? = null
-        for ((name, tpl) in templates) {
-            val result = Mat()
-            Imgproc.matchTemplate(resized, tpl, result, Imgproc.TM_CCOEFF_NORMED)
-            val score = Core.minMaxLoc(result).maxVal
-            if (score > bestScore) {
-                bestScore = score
-                bestPiece = name
-            }
-        }
-        return if (bestScore > 0.4) bestPiece else null
+    private fun isLight(cell: Mat): Boolean {
+        try {
+            val h = cell.rows(); val w = cell.cols()
+            val p = cell.submat(0, h/4, 0, w/4)
+            val g = Mat(); Imgproc.cvtColor(p, g, Imgproc.COLOR_RGBA2GRAY)
+            val m = MatOfDouble(); val s = MatOfDouble()
+            Core.meanStdDev(g, m, s)
+            return m.toArray()[0] > 120.0
+        } catch (_: Exception) { return true }
     }
 
-    fun toFenNotation(name: String): String = when (name) {
-        "wK" -> "K"; "wQ" -> "Q"; "wR" -> "R"
-        "wB" -> "B"; "wN" -> "N"; "wP" -> "P"
-        "bK" -> "k"; "bQ" -> "q"; "bR" -> "r"
-        "bB" -> "b"; "bN" -> "n"; "bP" -> "p"
+    private fun ratio(cell: Mat, light: Boolean): Double {
+        try {
+            val g = Mat(); Imgproc.cvtColor(cell, g, Imgproc.COLOR_RGBA2GRAY)
+            val h = Mat()
+            Imgproc.calcHist(listOf(g), MatOfInt(0), Mat(), h,
+                MatOfInt(256), MatOfFloat(0f, 256f))
+            val t = cell.rows() * cell.cols().toDouble()
+            var d = 0.0; var b = 0.0
+            for (i in 0 until 256) {
+                val v = h.get(i, 0)[0]
+                if (i < 90) d += v
+                if (i > 165) b += v
+            }
+            return if (light) d / t else b / t
+        } catch (_: Exception) { return 0.0 }
+    }
+
+    fun classify(cell: Mat): String? {
+        if (templates.isEmpty() || cell.empty()) return null
+        try {
+            val light = isLight(cell)
+            val r = ratio(cell, light)
+            if (r < 0.06) return null
+            val g = Mat(); Imgproc.cvtColor(cell, g, Imgproc.COLOR_RGBA2GRAY)
+            val rs = Mat(); Imgproc.resize(g, rs, Size(TPL.toDouble(), TPL.toDouble()))
+            Imgproc.equalizeHist(rs, rs)
+            var best = -1.0; var name: String? = null
+            for ((k, tpl) in templates) {
+                val res = Mat()
+                Imgproc.matchTemplate(rs, tpl, res, Imgproc.TM_CCOEFF_NORMED)
+                val sc = Core.minMaxLoc(res).maxVal
+                val w = k.startsWith("w")
+                val bonus = if ((light && !w) || (!light && w)) 0.08 else 0.0
+                if (sc + bonus > best) { best = sc + bonus; name = k }
+            }
+            val th = if (r > 0.15) 0.35 else 0.45
+            return if (best > th) name else null
+        } catch (_: Exception) { return null }
+    }
+
+    fun toFen(name: String): String = when (name) {
+        "wK" -> "K"; "wQ" -> "Q"; "wR" -> "R"; "wB" -> "B"; "wN" -> "N"; "wP" -> "P"
+        "bK" -> "k"; "bQ" -> "q"; "bR" -> "r"; "bB" -> "b"; "bN" -> "n"; "bP" -> "p"
         else -> ""
     }
 }

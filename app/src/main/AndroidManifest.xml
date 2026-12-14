@@ -14,23 +14,27 @@
         android:allowBackup="false"
         android:supportsRtl="true">
 
-        <activity
-            android:name=".MainActivity"
-            android:exported="true">
+        <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
 
-        <service
-            android:name=".NovaCaptureService"
+        <service android:name=".NovaCaptureService"
             android:foregroundServiceType="mediaProjection"
             android:exported="false" />
 
-        <service
-            android:name=".NovaFloatingService"
-            android:exported="false" />
+        <service android:name=".NovaFloatingService" android:exported="false" />
 
+        <service android:name=".NovaAccessibilityService"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_service_config" />
+        </service>
     </application>
 </manifest>

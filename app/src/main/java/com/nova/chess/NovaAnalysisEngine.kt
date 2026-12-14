@@ -4,50 +4,46 @@ import android.graphics.Bitmap
 import kotlin.math.exp
 
 object NovaAnalysisEngine {
-
     data class Result(
-        val bestMove: String,
-        val winPercent: String,
-        val winProgress: Int,
-        val evalText: String,
-        val turn: String,
-        val fen: String
-    )
+        val bestMove: String, val uci: String,
+        val winPercent: String, val winProgress: Int, val evalText: String,
+        val turn: String, val fen: String,
+        val bx: Int, val by: Int, val bw: Int, val bh: Int,
+        val whiteBottom: Boolean)
 
-    fun analyze(screen: Bitmap): Result? {
+    fun analyze(screen: Bitmap, skill: Int = 20, depth: Int = 12): Result? {
         return try {
-            val fen = BoardDetector.detect(screen) ?: return null
-            val best = StockfishEngine.getBestMove(fen, depth = 12) ?: return null
-            val evalCp = StockfishEngine.lastEval
+            val d = BoardDetector.detect(screen) ?: return null
+            StockfishEngine.setSkill(skill)
+            val best = StockfishEngine.getBestMove(d.fen, depth) ?: return null
+            val cp = StockfishEngine.lastEval
             val mate = StockfishEngine.lastMate
-            val turn = fen.split(" ").getOrNull(1) ?: "w"
-            val (winPercent, winProgress) = calculateWinPercent(evalCp, mate, turn)
-            val evalText = when {
+            val turn = d.fen.split(" ").getOrNull(1) ?: "w"
+            val (wp, wpr) = calcWin(cp, mate, turn)
+            val et = when {
                 mate != null -> if (mate > 0) "M$mate" else "M${-mate}"
-                evalCp != null -> String.format("%+.1f", evalCp / 100.0)
+                cp != null -> String.format("%+.1f", cp / 100.0)
                 else -> "—"
             }
-            Result(formatMove(best), winPercent, winProgress, evalText, turn, fen)
-        } catch (e: Exception) { null }
+            Result(fmt(best), best, wp, wpr, et, turn, d.fen,
+                d.x, d.y, d.w, d.h, d.whiteBottom)
+        } catch (_: Exception) { null }
     }
 
-    private fun formatMove(uci: String): String {
-        if (uci.length < 4) return uci
-        val from = uci.substring(0, 2)
-        val to = uci.substring(2, 4)
-        return if (uci.length > 4) "$from$to=${uci[4]}" else "$from→$to"
+    private fun fmt(u: String): String {
+        if (u.length < 4) return u
+        return "${u.substring(0,2)}→${u.substring(2,4)}" + if (u.length > 4) "=${u[4]}" else ""
     }
 
-    private fun calculateWinPercent(cp: Int?, mate: Int?, turn: String): Pair<String, Int> {
+    private fun calcWin(cp: Int?, mate: Int?, turn: String): Pair<String, Int> {
         mate?.let {
-            val winForSide = it > 0
-            val isWhite = turn == "w"
-            val winForWhite = if (isWhite) winForSide else !winForSide
-            return if (winForWhite) Pair("100%", 100) else Pair("0%", 0)
+            val wfs = it > 0; val isW = turn == "w"
+            val w = if (isW) wfs else !wfs
+            return if (w) Pair("100%", 100) else Pair("0%", 0)
         }
-        val eval = cp ?: 0
-        val winProb = 50.0 + 50.0 * (2.0 / (1.0 + exp(-0.00368208 * eval)) - 1.0)
-        val percent = if (turn == "w") winProb else 100.0 - winProb
-        return Pair(String.format("%.1f%%", percent), percent.toInt().coerceIn(0, 100))
+        val e = cp ?: 0
+        val wp = 50.0 + 50.0 * (2.0 / (1.0 + exp(-0.00368208 * e)) - 1.0)
+        val p = if (turn == "w") wp else 100.0 - wp
+        return Pair(String.format("%.1f%%", p), p.toInt().coerceIn(0, 100))
     }
 }

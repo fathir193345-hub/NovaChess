@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="200dp" android:layout_height="wrap_content"
+    android:orientation="vertical" android:background="@drawable/menu_bg"
+    android:elevation="12dp" android:padding="6dp">
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="10dp" android:text="LEVEL BOT" android:textSize="11sp"
+        android:textStyle="bold" android:textColor="#1565C0" android:letterSpacing="0.1" />
+    <TextView android:id="@+id/lvlCupu" style="@style/MenuItem" android:text="🐣  Cupu        ~800" />
+    <TextView android:id="@+id/lvlPemula" style="@style/MenuItem" android:text="🌱  Pemula      ~1200" />
+    <TextView android:id="@+id/lvlMenengah" style="@style/MenuItem" android:text="🌿  Menengah    ~1600" />
+    <TextView android:id="@+id/lvlMahir" style="@style/MenuItem" android:text="🌳  Mahir       ~2000" />
+    <TextView android:id="@+id/lvlPro" style="@style/MenuItem" android:text="🏆  Pro         ~2400" />
+    <View android:layout_width="match_parent" android:layout_height="1dp"
+        android:background="#EEEEEE" android:layout_marginVertical="4dp" />
+    <TextView android:id="@+id/lvlBack" style="@style/MenuItem" android:text="←  Kembali" />
+</LinearLayout>
