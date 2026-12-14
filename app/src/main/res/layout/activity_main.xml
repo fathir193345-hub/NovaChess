@@ -9,129 +9,62 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="24dp">
+        android:padding="20dp">
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="NOVA CHESS"
-            android:textSize="36sp"
+            android:textSize="30sp"
             android:textStyle="bold"
-            android:textColor="#58A6FF"
-            android:letterSpacing="0.15"
-            android:layout_marginTop="32dp" />
+            android:textColor="#E6EDF3"
+            android:letterSpacing="0.12"
+            android:layout_marginTop="16dp" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="AI Chess Assistant · v3"
-            android:textSize="13sp"
+            android:text="AI Chess Assistant · v3.2"
+            android:textSize="12sp"
             android:textColor="#8B949E"
-            android:layout_marginBottom="32dp" />
+            android:layout_marginBottom="20dp" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:background="@drawable/card_bg"
-            android:padding="20dp"
-            android:layout_marginBottom="16dp">
+            android:padding="16dp"
+            android:layout_marginBottom="12dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="STATUS SISTEM"
-                android:textSize="11sp"
+                android:text="STATUS"
+                android:textSize="10sp"
                 android:textStyle="bold"
                 android:textColor="#8B949E"
-                android:letterSpacing="0.1"
+                android:letterSpacing="0.15"
                 android:layout_marginBottom="12dp" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginBottom="8dp">
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="OpenCV"
-                    android:textSize="14sp"
-                    android:textColor="#C9D1D9" />
-                <TextView
-                    android:id="@+id/statusOpencv"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="⏳ Loading"
-                    android:textSize="14sp"
-                    android:textStyle="bold"
-                    android:textColor="#F9A825" />
+            <LinearLayout style="@style/StatusRow">
+                <TextView style="@style/StatusLabel" android:text="OpenCV" />
+                <TextView android:id="@+id/statusOpencv" style="@style/StatusValue" android:text="—" />
             </LinearLayout>
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginBottom="8dp">
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Stockfish"
-                    android:textSize="14sp"
-                    android:textColor="#C9D1D9" />
-                <TextView
-                    android:id="@+id/statusStockfish"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="⏳ Loading"
-                    android:textSize="14sp"
-                    android:textStyle="bold"
-                    android:textColor="#F9A825" />
+            <LinearLayout style="@style/StatusRow">
+                <TextView style="@style/StatusLabel" android:text="Stockfish" />
+                <TextView android:id="@+id/statusStockfish" style="@style/StatusValue" android:text="—" />
             </LinearLayout>
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginBottom="8dp">
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Bidak Template"
-                    android:textSize="14sp"
-                    android:textColor="#C9D1D9" />
-                <TextView
-                    android:id="@+id/statusPieces"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="⏳ Loading"
-                    android:textSize="14sp"
-                    android:textStyle="bold"
-                    android:textColor="#F9A825" />
+            <LinearLayout style="@style/StatusRow">
+                <TextView style="@style/StatusLabel" android:text="Pieces" />
+                <TextView android:id="@+id/statusPieces" style="@style/StatusValue" android:text="—" />
             </LinearLayout>
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="RAM Aplikasi"
-                    android:textSize="14sp"
-                    android:textColor="#C9D1D9" />
-                <TextView
-                    android:id="@+id/statusRam"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="— MB"
-                    android:textSize="14sp"
-                    android:textStyle="bold"
-                    android:textColor="#58A6FF" />
+            <LinearLayout style="@style/StatusRow" android:layout_marginBottom="0dp">
+                <TextView style="@style/StatusLabel" android:text="Capture" />
+                <TextView android:id="@+id/statusCapture" style="@style/StatusValue" android:text="belum ada" />
             </LinearLayout>
         </LinearLayout>
 
@@ -140,25 +73,25 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:background="@drawable/card_bg"
-            android:padding="20dp"
-            android:layout_marginBottom="16dp">
+            android:padding="16dp"
+            android:layout_marginBottom="12dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="AKSI CEPAT"
-                android:textSize="11sp"
+                android:text="KONTROL"
+                android:textSize="10sp"
                 android:textStyle="bold"
                 android:textColor="#8B949E"
-                android:letterSpacing="0.1"
+                android:letterSpacing="0.15"
                 android:layout_marginBottom="12dp" />
 
             <Button
                 android:id="@+id/btnStart"
                 android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:text="▶  MULAI NOVA"
-                android:textSize="16sp"
+                android:layout_height="52dp"
+                android:text="MULAI NOVA"
+                android:textSize="15sp"
                 android:textStyle="bold"
                 android:textColor="#FFFFFF"
                 android:backgroundTint="#238636"
@@ -167,8 +100,9 @@
             <Button
                 android:id="@+id/btnStop"
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:text="⏹  MATIKAN"
+                android:layout_height="44dp"
+                android:text="MATIKAN"
+                android:textSize="14sp"
                 android:textColor="#F85149"
                 android:backgroundTint="#21262D" />
         </LinearLayout>
@@ -178,88 +112,68 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:background="@drawable/card_bg"
-            android:padding="20dp"
-            android:layout_marginBottom="16dp">
+            android:padding="16dp"
+            android:layout_marginBottom="12dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="PENGATURAN"
-                android:textSize="11sp"
+                android:text="KEDALAMAN ANALISIS"
+                android:textSize="10sp"
                 android:textStyle="bold"
                 android:textColor="#8B949E"
-                android:letterSpacing="0.1"
+                android:letterSpacing="0.15"
                 android:layout_marginBottom="12dp" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:layout_marginBottom="12dp">
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Tampilkan FPS"
-                    android:textSize="14sp"
-                    android:textColor="#C9D1D9" />
-                <Switch
-                    android:id="@+id/switchFps"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:checked="true" />
+            <LinearLayout android:id="@+id/depthFast" style="@style/DepthRow">
+                <TextView style="@style/DepthName" android:text="Cepat" />
+                <TextView android:id="@+id/depthFastText" style="@style/DepthInfo" android:text="d=8" />
             </LinearLayout>
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:layout_marginBottom="12dp">
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Tampilkan NPS"
-                    android:textSize="14sp"
-                    android:textColor="#C9D1D9" />
-                <Switch
-                    android:id="@+id/switchNps"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:checked="true" />
+            <LinearLayout android:id="@+id/depthNormal" style="@style/DepthRow">
+                <TextView style="@style/DepthName" android:text="Normal" />
+                <TextView android:id="@+id/depthNormalText" style="@style/DepthInfo" android:text="d=12" />
             </LinearLayout>
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical">
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Panah overlay"
-                    android:textSize="14sp"
-                    android:textColor="#C9D1D9" />
-                <Switch
-                    android:id="@+id/switchArrow"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:checked="true" />
+            <LinearLayout android:id="@+id/depthStrong" style="@style/DepthRow">
+                <TextView style="@style/DepthName" android:text="Kuat" />
+                <TextView android:id="@+id/depthStrongText" style="@style/DepthInfo" android:text="d=16" />
+            </LinearLayout>
+
+            <LinearLayout android:id="@+id/depthMax" style="@style/DepthRow" android:layout_marginBottom="0dp">
+                <TextView style="@style/DepthName" android:text="Maksimal" />
+                <TextView android:id="@+id/depthMaxText" style="@style/DepthInfo" android:text="d=20" />
             </LinearLayout>
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/textLog"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Memulai inisialisasi..."
-            android:textSize="11sp"
-            android:textColor="#8B949E"
-            android:fontFamily="monospace"
-            android:layout_marginTop="16dp" />
+            android:orientation="vertical"
+            android:background="@drawable/card_bg"
+            android:padding="16dp"
+            android:layout_marginBottom="12dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="LOG"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:textColor="#8B949E"
+                android:letterSpacing="0.15"
+                android:layout_marginBottom="8dp" />
+
+            <TextView
+                android:id="@+id/textLog"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Memulai inisialisasi..."
+                android:textSize="11sp"
+                android:textColor="#8B949E"
+                android:fontFamily="monospace"
+                android:lineSpacingExtra="4dp" />
+        </LinearLayout>
 
     </LinearLayout>
 </ScrollView>

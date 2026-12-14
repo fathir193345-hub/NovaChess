@@ -6,12 +6,11 @@ import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.Debug
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.widget.Button
-import android.widget.Switch
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -25,17 +24,16 @@ class MainActivity : AppCompatActivity() {
     private lateinit var statusOpencv: TextView
     private lateinit var statusStockfish: TextView
     private lateinit var statusPieces: TextView
-    private lateinit var statusRam: TextView
+    private lateinit var statusCapture: TextView
     private lateinit var textLog: TextView
     private lateinit var btnStart: Button
-    private lateinit var switchFps: Switch
-    private lateinit var switchNps: Switch
-    private lateinit var switchArrow: Switch
+    private lateinit var depthLabels: List<Pair<LinearLayout, TextView>>
 
     private val ui = Handler(Looper.getMainLooper())
     private var opencvOk = false
     private var stockfishOk = false
     private var piecesOk = false
+    private var selectedDepth = 12
 
     private val projLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -48,12 +46,12 @@ class MainActivity : AppCompatActivity() {
                 }
                 ContextCompat.startForegroundService(this, svc)
                 startService(Intent(this, NovaFloatingService::class.java))
-                log("✅ NOVA aktif — logo muncul di layar")
+                log("NOVA aktif — logo muncul di layar")
             } else {
-                log("❌ Izin capture ditolak")
+                log("Izin capture ditolak")
             }
         } catch (t: Throwable) {
-            log("❌ ${t.message}")
+            log("Error: ${t.message}")
         }
     }
 
@@ -68,11 +66,10 @@ class MainActivity : AppCompatActivity() {
             initViews()
             setupListeners()
             startInit()
-            startRamMonitor()
+            startMonitor()
         } catch (t: Throwable) {
-            // Fallback darurat
             val tv = TextView(this)
-            tv.text = "Fatal: ${t.message}\n\n${t.stackTraceToString().take(800)}"
+            tv.text = "Fatal: ${t.message}"
             tv.setTextColor(android.graphics.Color.WHITE)
             tv.setBackgroundColor(android.graphics.Color.BLACK)
             setContentView(tv)
@@ -83,13 +80,26 @@ class MainActivity : AppCompatActivity() {
         statusOpencv = findViewById(R.id.statusOpencv)
         statusStockfish = findViewById(R.id.statusStockfish)
         statusPieces = findViewById(R.id.statusPieces)
-        statusRam = findViewById(R.id.statusRam)
+        statusCapture = findViewById(R.id.statusCapture)
         textLog = findViewById(R.id.textLog)
         btnStart = findViewById(R.id.btnStart)
-        switchFps = findViewById(R.id.switchFps)
-        switchNps = findViewById(R.id.switchNps)
-        switchArrow = findViewById(R.id.switchArrow)
         pm = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+
+        depthLabels = listOf(
+            findViewById<LinearLayout>(R.id.depthFast) to findViewById(R.id.depthFastText),
+            findViewById<LinearLayout>(R.id.depthNormal) to findViewById(R.id.depthNormalText),
+            findViewById<LinearLayout>(R.id.depthStrong) to findViewById(R.id.depthStrongText),
+            findViewById<LinearLayout>(R.id.depthMax) to findViewById(R.id.depthMaxText)
+        )
+
+        val prefs = getSharedPreferences("nova_prefs", MODE_PRIVATE)
+        selectedDepth = prefs.getInt("depth", 12)
+        NovaFloatingService.depth = selectedDepth
+        updateDepthUI()
+
+        NovaFloatingService.showFps = prefs.getBoolean("fps", true)
+        NovaFloatingService.showNps = prefs.getBoolean("nps", true)
+        NovaFloatingService.showArrow = prefs.getBoolean("arrow", true)
     }
 
     private fun setupListeners() {
@@ -98,96 +108,93 @@ class MainActivity : AppCompatActivity() {
             stopService(Intent(this, NovaFloatingService::class.java))
             stopService(Intent(this, NovaCaptureService::class.java))
             NovaCaptureService.latestFrame = null
-            log("⏹ NOVA dimatikan")
+            log("NOVA dimatikan")
         }
 
-        val prefs = getSharedPreferences("nova_prefs", MODE_PRIVATE)
-        switchFps.isChecked = prefs.getBoolean("fps", true)
-        switchNps.isChecked = prefs.getBoolean("nps", true)
-        switchArrow.isChecked = prefs.getBoolean("arrow", true)
+        findViewById<LinearLayout>(R.id.depthFast).setOnClickListener { setDepth(8) }
+        findViewById<LinearLayout>(R.id.depthNormal).setOnClickListener { setDepth(12) }
+        findViewById<LinearLayout>(R.id.depthStrong).setOnClickListener { setDepth(16) }
+        findViewById<LinearLayout>(R.id.depthMax).setOnClickListener { setDepth(20) }
+    }
 
-        fun save() {
-            prefs.edit()
-                .putBoolean("fps", switchFps.isChecked)
-                .putBoolean("nps", switchNps.isChecked)
-                .putBoolean("arrow", switchArrow.isChecked)
-                .apply()
-            NovaFloatingService.showFps = switchFps.isChecked
-            NovaFloatingService.showNps = switchNps.isChecked
-            NovaFloatingService.showArrow = switchArrow.isChecked
+    private fun setDepth(d: Int) {
+        selectedDepth = d
+        NovaFloatingService.depth = d
+        getSharedPreferences("nova_prefs", MODE_PRIVATE).edit().putInt("depth", d).apply()
+        updateDepthUI()
+        log("Depth diubah ke d=$d")
+    }
+
+    private fun updateDepthUI() {
+        val depths = listOf(8, 12, 16, 20)
+        depthLabels.forEachIndexed { idx, (layout, text) ->
+            val selected = depths[idx] == selectedDepth
+            layout.setBackgroundResource(
+                if (selected) R.drawable.depth_selected else R.drawable.depth_normal)
+            text.setTextColor(
+                if (selected) 0xFF58A6FF.toInt() else 0xFFC9D1D9.toInt())
         }
-
-        switchFps.setOnCheckedChangeListener { _, _ -> save() }
-        switchNps.setOnCheckedChangeListener { _, _ -> save() }
-        switchArrow.setOnCheckedChangeListener { _, _ -> save() }
-
-        NovaFloatingService.showFps = switchFps.isChecked
-        NovaFloatingService.showNps = switchNps.isChecked
-        NovaFloatingService.showArrow = switchArrow.isChecked
     }
 
     private fun startInit() {
         Thread {
             try {
-                ui.post { statusOpencv.text = "⏳ Loading..." }
-                opencvOk = try { OpenCVLoader.initLocal() } catch (t: Throwable) {
-                    log("OpenCV: ${t.message}"); false
-                }
+                ui.post { statusOpencv.text = "loading" }
+                opencvOk = try { OpenCVLoader.initLocal() } catch (_: Throwable) { false }
                 ui.post {
-                    statusOpencv.text = if (opencvOk) "✅ OK" else "❌ GAGAL"
-                    statusOpencv.setTextColor(if (opencvOk) 0xFF3FB950.toInt() else 0xFFF85149.toInt())
-                    log("OpenCV: ${if (opencvOk) "loaded" else "gagal load native lib"}")
+                    statusOpencv.text = if (opencvOk) "OK" else "GAGAL"
+                    statusOpencv.setTextColor(
+                        if (opencvOk) 0xFF3FB950.toInt() else 0xFFF85149.toInt())
+                    log("OpenCV: ${if (opencvOk) "loaded" else "gagal"}")
                 }
 
                 if (opencvOk) {
-                    ui.post { statusPieces.text = "⏳ Loading..." }
-                    piecesOk = try { PieceClassifier.init(applicationContext) } catch (t: Throwable) { false }
+                    ui.post { statusPieces.text = "loading" }
+                    piecesOk = try { PieceClassifier.init(applicationContext) } catch (_: Throwable) { false }
                     ui.post {
-                        statusPieces.text = if (piecesOk) "✅ ${PieceClassifier.let { "OK" }}" else "⚠ Terbatas"
-                        statusPieces.setTextColor(if (piecesOk) 0xFF3FB950.toInt() else 0xFFF9A825.toInt())
-                        log("Pieces: ${if (piecesOk) "OK" else "sebagian (${PieceClassifier.lastError ?: "unknown"})"}")
+                        statusPieces.text = if (piecesOk) "OK" else "sebagian"
+                        statusPieces.setTextColor(
+                            if (piecesOk) 0xFF3FB950.toInt() else 0xFFF9A825.toInt())
+                        log("Pieces: ${if (piecesOk) "OK" else "terbatas"}")
                     }
                 } else {
-                    ui.post {
-                        statusPieces.text = "⚠ Skip"
-                        statusPieces.setTextColor(0xFFF9A825.toInt())
-                    }
+                    ui.post { statusPieces.text = "skip" }
                 }
 
-                ui.post { statusStockfish.text = "⏳ Loading..." }
-                stockfishOk = try { StockfishEngine.init(applicationContext) } catch (t: Throwable) { false }
+                ui.post { statusStockfish.text = "loading" }
+                stockfishOk = try { StockfishEngine.init(applicationContext) } catch (_: Throwable) { false }
                 ui.post {
-                    statusStockfish.text = if (stockfishOk) "✅ OK" else "❌ GAGAL"
-                    statusStockfish.setTextColor(if (stockfishOk) 0xFF3FB950.toInt() else 0xFFF85149.toInt())
+                    statusStockfish.text = if (stockfishOk) "OK" else "GAGAL"
+                    statusStockfish.setTextColor(
+                        if (stockfishOk) 0xFF3FB950.toInt() else 0xFFF85149.toInt())
                     log("Stockfish: ${if (stockfishOk) "OK" else (StockfishEngine.lastError ?: "gagal")}")
                     if (!stockfishOk) log("Detail: ${StockfishEngine.debugInfo()}")
                 }
-
-                ui.post {
-                    if (opencvOk && stockfishOk) {
-                        log("✅ Semua sistem siap. Tap MULAI NOVA.")
-                        btnStart.isEnabled = true
-                    } else {
-                        log("⚠ Sebagian sistem gagal. Tetap bisa coba start.")
-                        btnStart.isEnabled = true
-                    }
-                }
             } catch (t: Throwable) {
-                ui.post { log("❌ Init error: ${t.message}") }
+                ui.post { log("Init error: ${t.message}") }
             }
         }.start()
     }
 
-    private fun startRamMonitor() {
+    private fun startMonitor() {
         Thread {
             while (true) {
                 try {
-                    val rt = Runtime.getRuntime()
-                    val used = (rt.totalMemory() - rt.freeMemory()) / 1024 / 1024
-                    val max = rt.maxMemory() / 1024 / 1024
-                    ui.post { statusRam.text = "$used / $max MB" }
-                    Thread.sleep(2000)
-                } catch (_: Exception) { break }
+                    val fc = NovaCaptureService.frameCount
+                    val age = if (NovaCaptureService.lastFrameTime > 0)
+                        (System.currentTimeMillis() - NovaCaptureService.lastFrameTime) / 1000
+                    else -1
+                    ui.post {
+                        statusCapture.text = if (fc > 0)
+                            "$fc frame · ${age}s lalu"
+                        else "belum ada"
+                        statusCapture.setTextColor(
+                            if (fc > 0 && age in 0..2) 0xFF3FB950.toInt()
+                            else if (fc > 0) 0xFFF9A825.toInt()
+                            else 0xFF8B949E.toInt())
+                    }
+                    Thread.sleep(1000)
+                } catch (_: Throwable) { break }
             }
         }.start()
     }
@@ -197,7 +204,7 @@ class MainActivity : AppCompatActivity() {
             if (!Settings.canDrawOverlays(this)) {
                 startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                     Uri.parse("package:$packageName")))
-                log("⚠ Izinkan overlay dulu, lalu tap MULAI NOVA lagi")
+                log("Izinkan overlay dulu, lalu tap MULAI NOVA lagi")
                 return
             }
             if (Build.VERSION.SDK_INT >= 33 &&
@@ -209,7 +216,7 @@ class MainActivity : AppCompatActivity() {
             }
             requestCapture()
         } catch (t: Throwable) {
-            log("❌ ${t.message}")
+            log("Perm: ${t.message}")
         }
     }
 
@@ -217,12 +224,13 @@ class MainActivity : AppCompatActivity() {
         try {
             projLauncher.launch(pm.createScreenCaptureIntent())
         } catch (t: Throwable) {
-            log("❌ Capture: ${t.message}")
+            log("Capture: ${t.message}")
         }
     }
 
     private fun log(msg: String) {
-        val ts = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date())
+        val ts = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US)
+            .format(java.util.Date())
         textLog.append("\n[$ts] $msg")
     }
 }

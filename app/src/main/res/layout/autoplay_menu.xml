@@ -1,17 +1,76 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="200dp" android:layout_height="wrap_content"
-    android:orientation="vertical" android:background="@drawable/menu_bg"
-    android:elevation="12dp" android:padding="6dp">
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:padding="10dp" android:text="LEVEL BOT" android:textSize="11sp"
-        android:textStyle="bold" android:textColor="#1565C0" android:letterSpacing="0.1" />
-    <TextView android:id="@+id/lvlCupu" style="@style/MenuItem" android:text="🐣  Cupu        ~800" />
-    <TextView android:id="@+id/lvlPemula" style="@style/MenuItem" android:text="🌱  Pemula      ~1200" />
-    <TextView android:id="@+id/lvlMenengah" style="@style/MenuItem" android:text="🌿  Menengah    ~1600" />
-    <TextView android:id="@+id/lvlMahir" style="@style/MenuItem" android:text="🌳  Mahir       ~2000" />
-    <TextView android:id="@+id/lvlPro" style="@style/MenuItem" android:text="🏆  Pro         ~2400" />
+    android:layout_width="240dp"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@drawable/menu_bg_clean"
+    android:elevation="16dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="16dp" android:paddingEnd="16dp"
+        android:paddingTop="14dp" android:paddingBottom="10dp"
+        android:text="LEVEL BOT"
+        android:textSize="10sp" android:textStyle="bold"
+        android:textColor="#58A6FF" android:letterSpacing="0.15" />
+
     <View android:layout_width="match_parent" android:layout_height="1dp"
-        android:background="#EEEEEE" android:layout_marginVertical="4dp" />
-    <TextView android:id="@+id/lvlBack" style="@style/MenuItem" android:text="←  Kembali" />
+        android:background="#21262D" />
+
+    <LinearLayout android:id="@+id/lvlCupu" style="@style/MenuItem">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Cupu" android:textSize="14sp" android:textColor="#E6EDF3" />
+        <TextView android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:gravity="end"
+            android:text="~800" android:textSize="12sp" android:textColor="#8B949E"
+            android:fontFamily="monospace" />
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/lvlPemula" style="@style/MenuItem">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Pemula" android:textSize="14sp" android:textColor="#E6EDF3" />
+        <TextView android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:gravity="end"
+            android:text="~1200" android:textSize="12sp" android:textColor="#8B949E"
+            android:fontFamily="monospace" />
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/lvlMenengah" style="@style/MenuItem">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Menengah" android:textSize="14sp" android:textColor="#E6EDF3" />
+        <TextView android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:gravity="end"
+            android:text="~1600" android:textSize="12sp" android:textColor="#8B949E"
+            android:fontFamily="monospace" />
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/lvlMahir" style="@style/MenuItem">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Mahir" android:textSize="14sp" android:textColor="#E6EDF3" />
+        <TextView android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:gravity="end"
+            android:text="~2000" android:textSize="12sp" android:textColor="#8B949E"
+            android:fontFamily="monospace" />
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/lvlPro" style="@style/MenuItem">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Pro" android:textSize="14sp" android:textColor="#E6EDF3" />
+        <TextView android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:gravity="end"
+            android:text="~2400" android:textSize="12sp" android:textColor="#8B949E"
+            android:fontFamily="monospace" />
+    </LinearLayout>
+
+    <View android:layout_width="match_parent" android:layout_height="1dp"
+        android:background="#21262D" />
+
+    <LinearLayout android:id="@+id/lvlBack" style="@style/MenuItem">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="←" android:textSize="14sp" android:textColor="#8B949E" />
+        <TextView android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:layout_marginStart="10dp"
+            android:text="Kembali" android:textSize="14sp" android:textColor="#8B949E" />
+    </LinearLayout>
 </LinearLayout>
