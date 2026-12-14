@@ -20,6 +20,27 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
+
+      - name: Setup NDK
+        uses: nttld/setup-ndk@v1
+        id: setup-ndk
+        with:
+          ndk-version: r27c
+
+      - name: Compile Stockfish for Android
+        env:
+          ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
+        run: |
+          git clone --depth 1 https://github.com/official-stockfish/Stockfish.git /tmp/sf
+          cd /tmp/sf/src
+          make -j build ARCH=armv8 COMP=ndk
+          make strip ARCH=armv8 COMP=ndk
+          mkdir -p $GITHUB_WORKSPACE/app/src/main/assets
+          cp stockfish $GITHUB_WORKSPACE/app/src/main/assets/stockfish
+          chmod +x $GITHUB_WORKSPACE/app/src/main/assets/stockfish
+          file $GITHUB_WORKSPACE/app/src/main/assets/stockfish
 
       - name: Make gradlew executable
         run: chmod +x ./gradlew
