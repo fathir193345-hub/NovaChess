@@ -55,7 +55,21 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Build Debug APK
-        run: ./gradlew assembleDebug --stacktrace --no-daemon
+  run: |
+    set +e
+    ./gradlew assembleDebug --stacktrace --no-daemon --console=plain > /tmp/build.log 2>&1
+    EXIT=$?
+    echo "========================================"
+    echo "EXIT CODE: $EXIT"
+    echo "========================================"
+    if [ $EXIT -ne 0 ]; then
+      echo "===== ERROR LINES ====="
+      grep -E "^e: |^error:|FAILED|FAILURE:|What went wrong|Could not|Unresolved|Cannot find" /tmp/build.log | head -40
+      echo ""
+      echo "===== LAST 80 LINES ====="
+      tail -80 /tmp/build.log
+    fi
+    exit $EXIT
 
       - name: Find APK files
         if: always()

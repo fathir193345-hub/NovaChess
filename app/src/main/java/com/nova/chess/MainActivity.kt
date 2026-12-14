@@ -13,7 +13,6 @@ import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
-import org.opencv.android.OpenCVLoader
 
 class MainActivity : AppCompatActivity() {
 
@@ -90,7 +89,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun initEngines() {
-        try { OpenCVLoader.initLocal() } catch (_: Throwable) {}
         try { StockfishEngine.init(applicationContext) } catch (_: Exception) {}
         try { PieceClassifier.init(applicationContext) } catch (_: Exception) {}
     }
