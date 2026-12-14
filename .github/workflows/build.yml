@@ -41,15 +41,23 @@ jobs:
           cd /tmp/sf/src
           make -j build ARCH=armv8 COMP=ndk
           make strip ARCH=armv8 COMP=ndk
+          echo "=== Stockfish binary ==="
           ls -la stockfish
           file stockfish
+          echo "=== Dynamic dependencies ==="
+          readelf -d stockfish | grep NEEDED || echo "static (no NEEDED)"
           mkdir -p $GITHUB_WORKSPACE/app/src/main/assets
-          cp stockfish $GITHUB_WORKSPACE/app/src/main/assets/stockfish
+          cp stockfish $GITHUB_WORKSPACE/app/src/main/assets/
           chmod +x $GITHUB_WORKSPACE/app/src/main/assets/stockfish
-          ls -la $GITHUB_WORKSPACE/app/src/main/assets/stockfish
-          if [ ! -s $GITHUB_WORKSPACE/app/src/main/assets/stockfish ]; then
-            echo "STOCKFISH KOSONG - FAIL"
-            exit 1
+          echo "=== Bundle libc++_shared.so ==="
+          LIBCXX=$(find "$ANDROID_NDK_HOME" -name "libc++_shared.so" -path "*aarch64*" 2>/dev/null | head -1)
+          if [ -n "$LIBCXX" ]; then
+            mkdir -p $GITHUB_WORKSPACE/app/src/main/jniLibs/arm64-v8a
+            cp "$LIBCXX" $GITHUB_WORKSPACE/app/src/main/jniLibs/arm64-v8a/
+            echo "Bundled: $LIBCXX"
+            ls -la $GITHUB_WORKSPACE/app/src/main/jniLibs/arm64-v8a/
+          else
+            echo "libc++_shared.so tidak ditemukan di NDK"
           fi
 
       - name: Make gradlew executable
@@ -72,18 +80,17 @@ jobs:
           fi
           exit $EXIT
 
-      - name: Verify stockfish inside APK
+      - name: Verify APK contents
         if: always()
         run: |
           APK=$(find . -name "*.apk" -type f | head -1)
           if [ -z "$APK" ]; then
-            echo "APK tidak ditemukan"
-            exit 0
+            echo "APK tidak ditemukan"; exit 0
           fi
-          echo "=== Cek stockfish di APK ==="
-          unzip -l "$APK" | grep -i stockfish || echo "STOCKFISH TIDAK ADA DI APK!"
-          echo "=== Ukuran stockfish ==="
-          unzip -l "$APK" | grep -i stockfish | awk '{print $1, $4}'
+          echo "=== Stockfish di APK ==="
+          unzip -l "$APK" | grep -i stockfish || echo "STOCKFISH TIDAK ADA!"
+          echo "=== libc++ di APK ==="
+          unzip -l "$APK" | grep -i "libc++" || echo "libc++_shared TIDAK ADA"
 
       - name: Upload APK
         if: always()

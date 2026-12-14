@@ -17,6 +17,8 @@ object StockfishEngine {
     @Volatile var lastError: String? = null
     @Volatile var assetSize: Long = -1
     @Volatile var extractedSize: Long = -1
+    @Volatile var processExitCode: Int = -1
+    @Volatile var stdoutLine: String = ""
 
     private var curSkill = -1
 
@@ -29,62 +31,104 @@ object StockfishEngine {
                     assetSize = input.available().toLong()
                 }
             } catch (t: Throwable) {
-                lastError = "Asset stockfish tidak ada di APK"
+                lastError = "Asset tidak ada di APK: ${t.message}"
                 android.util.Log.e("NOVA", lastError!!)
                 return false
             }
 
-            if (!bin.exists() || bin.length() < assetSize) {
+            if (assetSize < 100_000) {
+                lastError = "Asset terlalu kecil ($assetSize B) — compile gagal"
+                return false
+            }
+
+            if (!bin.exists() || bin.length() != assetSize) {
                 try {
                     c.assets.open("stockfish").use { i ->
                         bin.outputStream().use { o -> i.copyTo(o) }
                     }
-                    bin.setExecutable(true, false)
-                    bin.setReadable(true, false)
                     extractedSize = bin.length()
                 } catch (t: Throwable) {
-                    lastError = "Extract gagal: ${t.message}"
-                    android.util.Log.e("NOVA", lastError!!)
+                    lastError = "Extract: ${t.message}"
                     return false
                 }
             } else {
                 extractedSize = bin.length()
-                bin.setExecutable(true, false)
             }
 
-            if (bin.length() < 100_000) {
-                lastError = "Stockfish kecil (${bin.length()}B) — corrupt"
+            bin.setExecutable(true, false)
+            bin.setReadable(true, false)
+
+            if (bin.length() != assetSize) {
+                lastError = "Extract corrupt: ${bin.length()} != $assetSize"
                 return false
             }
 
-            try {
-                p = ProcessBuilder(bin.absolutePath)
-                    .redirectErrorStream(true)
-                    .start()
-                w = BufferedWriter(OutputStreamWriter(p!!.outputStream))
-                r = BufferedReader(InputStreamReader(p!!.inputStream))
-                send("uci")
-                send("setoption name Threads value 2")
-                send("setoption name Hash value 16")
-                send("isready")
-                ready = true
-                lastError = null
-                android.util.Log.i("NOVA", "Stockfish OK: ${bin.length()}B")
-                return true
-            } catch (t: Throwable) {
-                lastError = "Process gagal: ${t.message}"
-                android.util.Log.e("NOVA", lastError!!)
-                p = null
-                return false
-            }
+            return tryStartProcess(bin)
         } catch (t: Throwable) {
             lastError = "Init: ${t.message}"
             return false
         }
     }
 
+    private fun tryStartProcess(bin: File): Boolean {
+        return try {
+            p = ProcessBuilder(bin.absolutePath)
+                .redirectErrorStream(true)
+                .start()
+            w = BufferedWriter(OutputStreamWriter(p!!.outputStream))
+            r = BufferedReader(InputStreamReader(p!!.inputStream))
+
+            send("uci")
+            val uciResp = readLineWithTimeout(2000)
+            android.util.Log.i("NOVA", "UCI resp: $uciResp")
+
+            if (uciResp == null || !uciResp.startsWith("id")) {
+                processExitCode = try { p!!.exitValue() } catch (_: Throwable) { -2 }
+                val remaining = StringBuilder()
+                try {
+                    var l: String?
+                    while (r!!.readLine().also { l = it } != null && remaining.length < 500) {
+                        remaining.append(l).append("|")
+                    }
+                } catch (_: Throwable) {}
+                stdoutLine = remaining.toString().take(300)
+                lastError = "Process tidak responsif (exit=$processExitCode). Output: $stdoutLine"
+                p?.destroy()
+                p = null
+                return false
+            }
+
+            send("setoption name Threads value 2")
+            send("setoption name Hash value 16")
+            send("isready")
+            readLineWithTimeout(2000)
+            ready = true
+            lastError = null
+            android.util.Log.i("NOVA", "Stockfish ready: ${bin.length()} B")
+            true
+        } catch (t: Throwable) {
+            lastError = "Start: ${t.message}"
+            p = null
+            false
+        }
+    }
+
+    private fun readLineWithTimeout(ms: Int): String? {
+        return try {
+            val reader = r ?: return null
+            val future = java.util.concurrent.CompletableFuture<String?>()
+            Thread {
+                try { future.complete(reader.readLine()) }
+                catch (t: Throwable) { future.complete(null) }
+            }.start()
+            try {
+                future.get(ms.toLong(), java.util.concurrent.TimeUnit.MILLISECONDS)
+            } catch (_: java.util.concurrent.TimeoutException) { null }
+        } catch (_: Throwable) { null }
+    }
+
     fun debugInfo(): String =
-        "asset=$assetSize ext=$extractedSize err=${lastError ?: "-"}"
+        "asset=$assetSize ext=$extractedSize procExit=$processExitCode stdout=$stdoutLine err=${lastError ?: "-"}"
 
     fun setSkill(level: Int) {
         if (curSkill == level) return

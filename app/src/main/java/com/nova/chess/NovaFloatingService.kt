@@ -13,6 +13,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import kotlin.concurrent.thread
@@ -217,19 +218,17 @@ class NovaFloatingService : Service() {
                 x = params.x + sp + 8
                 y = params.y
             }
-            mv.findViewById<TextView>(R.id.menuScan).setOnClickListener { hideAll(); doScanOnce() }
-            mv.findViewById<TextView>(R.id.menuAuto).apply {
-                text = if (isAutoAnalyze) "🤖  Auto OFF" else "🤖  Auto Analisis"
-                setOnClickListener { hideAll(); toggleAutoAnalyze() }
+            mv.findViewById<LinearLayout>(R.id.menuScan).setOnClickListener { hideAll(); doScanOnce() }
+            mv.findViewById<TextView>(R.id.menuAutoText).text =
+                if (isAutoAnalyze) "Auto Analisis · OFF" else "Auto Analisis"
+            mv.findViewById<LinearLayout>(R.id.menuAuto).setOnClickListener { hideAll(); toggleAutoAnalyze() }
+            mv.findViewById<TextView>(R.id.menuPlayText).text =
+                if (isAutoPlay) "Auto Play · OFF" else "Auto Play"
+            mv.findViewById<LinearLayout>(R.id.menuPlay).setOnClickListener {
+                hideAll()
+                if (isAutoPlay) toggleAutoPlay() else showPlayMenu()
             }
-            mv.findViewById<TextView>(R.id.menuPlay).apply {
-                text = if (isAutoPlay) "🎮  Play OFF" else "🎮  Auto Play"
-                setOnClickListener {
-                    hideAll()
-                    if (isAutoPlay) toggleAutoPlay() else showPlayMenu()
-                }
-            }
-            mv.findViewById<TextView>(R.id.menuClose).setOnClickListener { hideAll(); stopSelf() }
+            mv.findViewById<LinearLayout>(R.id.menuClose).setOnClickListener { hideAll(); stopSelf() }
             wm.addView(mv, mp); menuView = mv
         } catch (t: Throwable) {
             Toast.makeText(this, "Menu: ${t.message}", Toast.LENGTH_SHORT).show()
