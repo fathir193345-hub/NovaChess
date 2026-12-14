@@ -14,15 +14,16 @@ class ArrowOverlayView constructor(
     private var fx = 0f; private var fy = 0f
     private var tx = 0f; private var ty = 0f
     private var vis = false
+    private var colorHex = "#3FB950"
 
     private val lp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#66BB6A")
-        strokeWidth = 12f
+        color = Color.parseColor(colorHex)
+        strokeWidth = 14f
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
     }
     private val hp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#66BB6A")
+        color = Color.parseColor(colorHex)
         style = Paint.Style.FILL
     }
 
@@ -33,14 +34,15 @@ class ArrowOverlayView constructor(
             val t = px(uci.substring(2, 4), bx, by, bw, bh, wb)
             fx = f[0]; fy = f[1]; tx = t[0]; ty = t[1]
             vis = true; invalidate()
-        } catch (_: Exception) { vis = false }
+        } catch (_: Throwable) { vis = false }
     }
 
     fun setColor(hex: String) {
         try {
+            colorHex = hex
             val c = Color.parseColor(hex)
             lp.color = c; hp.color = c; invalidate()
-        } catch (_: Exception) {}
+        } catch (_: Throwable) {}
     }
 
     fun clear() { vis = false; invalidate() }
@@ -60,14 +62,14 @@ class ArrowOverlayView constructor(
         try {
             canvas.drawLine(fx, fy, tx, ty, lp)
             val a = atan2(ty - fy, tx - fx)
-            val hl = 40f
-            val hw = (32.0 * Math.PI / 180.0).toFloat()
+            val hl = 50f
+            val hw = (34.0 * Math.PI / 180.0).toFloat()
             val p = Path()
             p.moveTo(tx, ty)
             p.lineTo(tx - hl * cos(a - hw), ty - hl * sin(a - hw))
             p.lineTo(tx - hl * cos(a + hw), ty - hl * sin(a + hw))
             p.close()
             canvas.drawPath(p, hp)
-        } catch (_: Exception) {}
+        } catch (_: Throwable) {}
     }
 }

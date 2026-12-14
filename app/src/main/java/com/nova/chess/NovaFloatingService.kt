@@ -13,7 +13,6 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.ImageView
-import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import kotlin.concurrent.thread
@@ -39,7 +38,6 @@ class NovaFloatingService : Service() {
 
     private var menuView: View? = null
     private var playMenu: View? = null
-    private var resultView: View? = null
     private var arrowView: ArrowOverlayView? = null
 
     @Volatile private var isAutoAnalyze = false
@@ -52,10 +50,8 @@ class NovaFloatingService : Service() {
     private var skill = 20
     private var playColor = "w"
 
-    private var iX = 0
-    private var iY = 0
-    private var iTX = 0f
-    private var iTY = 0f
+    private var iX = 0; private var iY = 0
+    private var iTX = 0f; private var iTY = 0f
     private var drag = false
 
     private var frameCount = 0
@@ -96,7 +92,8 @@ class NovaFloatingService : Service() {
                     iTX = e.rawX; iTY = e.rawY; drag = false; true
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    val dx = (e.rawX - iTX).toInt(); val dy = (e.rawY - iTY).toInt()
+                    val dx = (e.rawX - iTX).toInt()
+                    val dy = (e.rawY - iTY).toInt()
                     if (abs(dx) > sl || abs(dy) > sl) drag = true
                     if (drag) {
                         params.x = iX + dx; params.y = iY + dy
@@ -178,10 +175,9 @@ class NovaFloatingService : Service() {
                 frameCount++
                 val now = System.currentTimeMillis()
                 if (now - lastFpsTime >= 1000) {
-                    val fps = frameCount
+                    fpsText?.text = "$frameCount fps"
                     frameCount = 0
                     lastFpsTime = now
-                    fpsText?.text = "$fps fps"
                 }
                 if (showFps) ch.postFrameCallback(this)
             }
@@ -274,52 +270,17 @@ class NovaFloatingService : Service() {
         playMenu = null
     }
 
-    private fun ensureResult() {
-        if (resultView != null) return
+    // ==== HANYA PANAH ====
+    private fun applyResult(r: NovaAnalysisEngine.Result) {
         try {
-            val rv = LayoutInflater.from(this).inflate(R.layout.result_overlay, null)
-            val rp = WindowManager.LayoutParams(
-                WindowManager.LayoutParams.WRAP_CONTENT,
-                WindowManager.LayoutParams.WRAP_CONTENT,
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
-                PixelFormat.TRANSLUCENT
-            ).apply { gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; y = 100 }
-            wm.addView(rv, rp); resultView = rv
-        } catch (_: Throwable) {}
-    }
-
-    private fun showLoading() {
-        ensureResult()
-        resultView?.findViewById<TextView>(R.id.resultBestMove)?.text = "..."
-        resultView?.findViewById<TextView>(R.id.resultPercent)?.text = "Analisis"
-        resultView?.findViewById<ProgressBar>(R.id.resultProgress)?.progress = 0
-    }
-
-    private fun showResult(r: NovaAnalysisEngine.Result) {
-        ensureResult()
-        val rv = resultView ?: return
-        try {
-            rv.findViewById<TextView>(R.id.resultTurn)?.text =
-                if (r.turn == "w") "Putih" else "Hitam"
-            rv.findViewById<TextView>(R.id.resultBestMove)?.text = r.bestMove
-            rv.findViewById<TextView>(R.id.resultPercent)?.text = r.winPercent
-            rv.findViewById<TextView>(R.id.resultEval)?.text = r.evalText
-            rv.findViewById<TextView>(R.id.resultFen)?.text = r.fen.take(60)
-            rv.findViewById<ProgressBar>(R.id.resultProgress)?.progress = r.winProgress
-            val c = when {
-                r.winProgress >= 65 -> "#3FB950"
-                r.winProgress <= 35 -> "#F85149"
-                else -> "#F9A825"
+            if (!showArrow || r.uci.length < 4) return
+            val color = when {
+                r.winProgress >= 65 -> "#3FB950"   // hijau
+                r.winProgress <= 35 -> "#F85149"   // merah
+                else -> "#58A6FF"                  // biru (imbang)
             }
-            rv.findViewById<TextView>(R.id.resultPercent)?.setTextColor(
-                android.graphics.Color.parseColor(c))
-            if (showArrow && r.uci.length >= 4) {
-                arrowView?.setArrow(r.uci, r.bx, r.by, r.bw, r.bh, r.whiteBottom)
-                arrowView?.setColor(if (r.winProgress >= 50) "#3FB950" else "#F85149")
-            } else {
-                arrowView?.clear()
-            }
+            arrowView?.setArrow(r.uci, r.bx, r.by, r.bw, r.bh, r.whiteBottom)
+            arrowView?.setColor(color)
         } catch (_: Throwable) {}
     }
 
@@ -328,12 +289,11 @@ class NovaFloatingService : Service() {
             Toast.makeText(this, "Layar belum tertangkap", Toast.LENGTH_SHORT).show()
             return
         }
-        ui.post { showLoading() }
         thread {
             try {
                 val r = NovaAnalysisEngine.analyze(f, skill, depth)
                 ui.post {
-                    if (r != null) showResult(r)
+                    if (r != null) applyResult(r)
                     else Toast.makeText(this, "Papan tidak terdeteksi", Toast.LENGTH_SHORT).show()
                 }
             } catch (t: Throwable) {
@@ -388,7 +348,7 @@ class NovaFloatingService : Service() {
                 if (f == null) { Thread.sleep(500); continue }
                 val r = NovaAnalysisEngine.analyze(f, skill, depth)
                 if (r == null) { Thread.sleep(800); continue }
-                ui.post { showResult(r) }
+                ui.post { applyResult(r) }
                 if (r.turn != playColor) { Thread.sleep(500); continue }
                 if (r.fen == lastFen) { Thread.sleep(500); continue }
                 lastFen = r.fen
@@ -396,7 +356,8 @@ class NovaFloatingService : Service() {
                 if (uci.length < 4) { Thread.sleep(500); continue }
                 val fromSq = uci.substring(0, 2)
                 val toSq = uci.substring(2, 4)
-                val cw = r.bw / 8f; val ch = r.bh / 8f
+                val cw = r.bw / 8f
+                val ch = r.bh / 8f
                 val fX = r.bx + (fromSq[0] - 'a' + 0.5f) * cw
                 val fY = if (r.whiteBottom) r.by + (7 - (fromSq[1] - '1') + 0.5f) * ch
                          else r.by + ((fromSq[1] - '1') + 0.5f) * ch
@@ -422,7 +383,6 @@ class NovaFloatingService : Service() {
         fpsCallback?.let { try { Choreographer.getInstance().removeFrameCallback(it) } catch (_: Throwable) {} }
         try { if (::fv.isInitialized) wm.removeView(fv) } catch (_: Throwable) {}
         statsView?.let { try { wm.removeView(it) } catch (_: Throwable) {} }
-        resultView?.let { try { wm.removeView(it) } catch (_: Throwable) {} }
         arrowView?.let { try { wm.removeView(it) } catch (_: Throwable) {} }
     }
 

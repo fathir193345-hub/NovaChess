@@ -160,6 +160,7 @@ class MainActivity : AppCompatActivity() {
                     statusStockfish.text = if (stockfishOk) "✅ OK" else "❌ GAGAL"
                     statusStockfish.setTextColor(if (stockfishOk) 0xFF3FB950.toInt() else 0xFFF85149.toInt())
                     log("Stockfish: ${if (stockfishOk) "OK" else (StockfishEngine.lastError ?: "gagal")}")
+                    if (!stockfishOk) log("Detail: ${StockfishEngine.debugInfo()}")
                 }
 
                 ui.post {

@@ -11,8 +11,8 @@ android {
         applicationId = "com.nova.chess"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 3
+        versionName = "3.1"
         ndk { abiFilters += "arm64-v8a" }
     }
 
@@ -31,6 +31,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+
+    androidResources {
+        noCompress += "stockfish"
+    }
 }
 
 dependencies {

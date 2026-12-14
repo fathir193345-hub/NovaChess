@@ -15,47 +15,82 @@ object StockfishEngine {
     @Volatile var lastDepth: Int = 0
     @Volatile var ready = false
     @Volatile var lastError: String? = null
+    @Volatile var assetSize: Long = -1
+    @Volatile var extractedSize: Long = -1
 
     private var curSkill = -1
 
     fun init(c: Context): Boolean {
         try {
             val bin = File(c.filesDir, "stockfish")
-            if (!bin.exists()) {
+
+            try {
+                c.assets.open("stockfish").use { input ->
+                    assetSize = input.available().toLong()
+                }
+            } catch (t: Throwable) {
+                lastError = "Asset stockfish tidak ada di APK"
+                android.util.Log.e("NOVA", lastError!!)
+                return false
+            }
+
+            if (!bin.exists() || bin.length() < assetSize) {
                 try {
                     c.assets.open("stockfish").use { i ->
                         bin.outputStream().use { o -> i.copyTo(o) }
                     }
-                    bin.setExecutable(true)
+                    bin.setExecutable(true, false)
+                    bin.setReadable(true, false)
+                    extractedSize = bin.length()
                 } catch (t: Throwable) {
-                    lastError = "Stockfish asset tidak ada: ${t.message}"
+                    lastError = "Extract gagal: ${t.message}"
                     android.util.Log.e("NOVA", lastError!!)
                     return false
                 }
+            } else {
+                extractedSize = bin.length()
+                bin.setExecutable(true, false)
             }
-            p = ProcessBuilder(bin.absolutePath).start()
-            w = BufferedWriter(OutputStreamWriter(p!!.outputStream))
-            r = BufferedReader(InputStreamReader(p!!.inputStream))
-            send("uci")
-            send("setoption name Threads value 2")
-            send("setoption name Hash value 16")
-            send("isready")
-            ready = true
-            return true
+
+            if (bin.length() < 100_000) {
+                lastError = "Stockfish kecil (${bin.length()}B) — corrupt"
+                return false
+            }
+
+            try {
+                p = ProcessBuilder(bin.absolutePath)
+                    .redirectErrorStream(true)
+                    .start()
+                w = BufferedWriter(OutputStreamWriter(p!!.outputStream))
+                r = BufferedReader(InputStreamReader(p!!.inputStream))
+                send("uci")
+                send("setoption name Threads value 2")
+                send("setoption name Hash value 16")
+                send("isready")
+                ready = true
+                lastError = null
+                android.util.Log.i("NOVA", "Stockfish OK: ${bin.length()}B")
+                return true
+            } catch (t: Throwable) {
+                lastError = "Process gagal: ${t.message}"
+                android.util.Log.e("NOVA", lastError!!)
+                p = null
+                return false
+            }
         } catch (t: Throwable) {
-            lastError = t.message
-            android.util.Log.e("NOVA", "Stockfish init err: ${t.message}")
-            p = null
+            lastError = "Init: ${t.message}"
             return false
         }
     }
 
+    fun debugInfo(): String =
+        "asset=$assetSize ext=$extractedSize err=${lastError ?: "-"}"
+
     fun setSkill(level: Int) {
         if (curSkill == level) return
         try {
-            val s = level.coerceIn(0, 20)
-            send("setoption name Skill Level value $s")
-            curSkill = s
+            send("setoption name Skill Level value ${level.coerceIn(0, 20)}")
+            curSkill = level.coerceIn(0, 20)
         } catch (_: Throwable) {}
     }
 
@@ -70,11 +105,15 @@ object StockfishEngine {
                 while (r?.readLine().also { line = it } != null) {
                     val l = line ?: continue
                     if (l.startsWith("info depth")) {
-                        Regex("depth (\\d+)").find(l)?.let { lastDepth = it.groupValues[1].toIntOrNull() ?: 0 }
-                        Regex("nps (\\d+)").find(l)?.let { lastNps = it.groupValues[1].toIntOrNull() ?: 0 }
+                        Regex("depth (\\d+)").find(l)?.let {
+                            lastDepth = it.groupValues[1].toIntOrNull() ?: 0 }
+                        Regex("nps (\\d+)").find(l)?.let {
+                            lastNps = it.groupValues[1].toIntOrNull() ?: 0 }
                         if (l.contains(" score ")) {
-                            Regex("score mate (-?\\d+)").find(l)?.let { lastMate = it.groupValues[1].toIntOrNull() }
-                            Regex("score cp (-?\\d+)").find(l)?.let { lastEval = it.groupValues[1].toIntOrNull() }
+                            Regex("score mate (-?\\d+)").find(l)?.let {
+                                lastMate = it.groupValues[1].toIntOrNull() }
+                            Regex("score cp (-?\\d+)").find(l)?.let {
+                                lastEval = it.groupValues[1].toIntOrNull() }
                         }
                     }
                     if (l.startsWith("bestmove")) {
