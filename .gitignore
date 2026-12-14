@@ -9,3 +9,4 @@ captures/
 app/build/
 app/src/main/assets/stockfish
 .backup_*
+.backup_*

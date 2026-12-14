@@ -8,7 +8,7 @@ import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 
-class ArrowOverlayView @JvmOverloads constructor(
+class ArrowOverlayView constructor(
     c: Context, a: AttributeSet? = null) : View(c, a) {
 
     private var fx = 0f; private var fy = 0f

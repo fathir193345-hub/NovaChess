@@ -364,7 +364,7 @@ class NovaFloatingService : Service() {
                 val acc = NovaAccessibilityService.instance
                 if (acc == null) { Thread.sleep(500); continue }
                 acc.drag(fX, fY, tX, tY) {
-                    try { Thread.sleep(Random.nextLong(1500, 3000)) } catch (_: Exception) {}
+                    try { Thread.sleep(Random.nextLong(1500L, 3000L)) } catch (_: Exception) {}
                 }
                 Thread.sleep(3000)
             } catch (_: InterruptedException) { break }
