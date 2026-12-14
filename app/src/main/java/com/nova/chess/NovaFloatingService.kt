@@ -12,131 +12,183 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.ImageView
+import android.widget.ProgressBar
 import android.widget.TextView
+import android.widget.Toast
 import kotlin.concurrent.thread
+import kotlin.math.abs
 
 class NovaFloatingService : Service() {
 
     private lateinit var wm: WindowManager
     private lateinit var floatingView: View
-    private lateinit var resultView: View
-    private lateinit var resultText: TextView
+    private lateinit var logo: ImageView
     private lateinit var params: WindowManager.LayoutParams
-    private lateinit var resultParams: WindowManager.LayoutParams
+
+    private var menuView: View? = null
+    private var resultView: View? = null
 
     @Volatile private var isAutoMode = false
     private var autoThread: Thread? = null
     private val uiHandler = Handler(Looper.getMainLooper())
 
+    private var initialX = 0
+    private var initialY = 0
+    private var initialTouchX = 0f
+    private var initialTouchY = 0f
+    private var isDragging = false
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        wm = getSystemService(WINDOW_SERVICE) as WindowManager
-        setupFloatingButton()
-        setupResultOverlay()
+        try {
+            wm = getSystemService(WINDOW_SERVICE) as WindowManager
+            addFloatingButton()
+        } catch (e: Exception) {
+            Toast.makeText(this, "NOVA error: ${e.message}", Toast.LENGTH_LONG).show()
+            stopSelf()
+        }
         return START_STICKY
     }
 
-    private fun setupFloatingButton() {
+    private fun addFloatingButton() {
         floatingView = LayoutInflater.from(this).inflate(R.layout.floating_button, null)
-        val logo = floatingView.findViewById<ImageView>(R.id.novaLogo)
+        logo = floatingView.findViewById(R.id.novaLogo)
+        val sizePx = (56 * resources.displayMetrics.density).toInt()
 
         params = WindowManager.LayoutParams(
-            140, 140,
+            sizePx, sizePx,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
             PixelFormat.TRANSLUCENT
-        ).apply {
-            gravity = Gravity.TOP or Gravity.START
-            x = 100; y = 400
-        }
+        ).apply { gravity = Gravity.TOP or Gravity.START; x = 32; y = 400 }
 
         wm.addView(floatingView, params)
 
-        var initX = 0
-        var initY = 0
-        var touchX = 0f
-        var touchY = 0f
-        var isDragging = false
-
-        logo.setOnTouchListener { _, event ->
+        val touchSlop = 12
+        logo.setOnTouchListener { v, event ->
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
-                    initX = params.x; initY = params.y
-                    touchX = event.rawX; touchY = event.rawY
-                    isDragging = false
-                    false
+                    initialX = params.x; initialY = params.y
+                    initialTouchX = event.rawX; initialTouchY = event.rawY
+                    isDragging = false; true
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    val dx = (event.rawX - touchX).toInt()
-                    val dy = (event.rawY - touchY).toInt()
-                    if (Math.abs(dx) > 10 || Math.abs(dy) > 10) isDragging = true
-                    params.x = initX + dx
-                    params.y = initY + dy
-                    wm.updateViewLayout(floatingView, params)
+                    val dx = (event.rawX - initialTouchX).toInt()
+                    val dy = (event.rawY - initialTouchY).toInt()
+                    if (abs(dx) > touchSlop || abs(dy) > touchSlop) isDragging = true
+                    if (isDragging) {
+                        params.x = initialX + dx; params.y = initialY + dy
+                        wm.updateViewLayout(floatingView, params)
+                    }
                     true
                 }
                 MotionEvent.ACTION_UP -> {
-                    if (!isDragging) logo.performClick()
+                    if (!isDragging) v.performClick()
                     true
                 }
                 else -> false
             }
         }
 
-        logo.setOnClickListener { triggerScan() }
-        logo.setOnLongClickListener {
-            toggleAutoMode()
-            true
+        logo.setOnClickListener { if (menuView != null) hideMenu() else showMenu() }
+    }
+
+    private fun showMenu() {
+        try {
+            val mv = LayoutInflater.from(this).inflate(R.layout.floating_menu, null)
+            val sizePx = (56 * resources.displayMetrics.density).toInt()
+            val mp = WindowManager.LayoutParams(
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                PixelFormat.TRANSLUCENT
+            ).apply { gravity = Gravity.TOP or Gravity.START; x = params.x + sizePx + 8; y = params.y }
+
+            mv.findViewById<TextView>(R.id.menuScan).setOnClickListener { hideMenu(); triggerScan() }
+            mv.findViewById<TextView>(R.id.menuAuto).apply {
+                text = if (isAutoMode) "🤖  Auto OFF" else "🤖  Auto ON"
+                setOnClickListener { hideMenu(); toggleAutoMode() }
+            }
+            mv.findViewById<TextView>(R.id.menuClose).setOnClickListener { hideMenu(); stopSelf() }
+
+            wm.addView(mv, mp); menuView = mv
+        } catch (e: Exception) {
+            Toast.makeText(this, "Menu error: ${e.message}", Toast.LENGTH_SHORT).show()
         }
     }
 
-    private fun setupResultOverlay() {
-        resultView = LayoutInflater.from(this).inflate(R.layout.result_overlay, null)
-        resultText = resultView.findViewById(R.id.resultText)
+    private fun hideMenu() {
+        menuView?.let { try { wm.removeView(it) } catch (_: Exception) {} }
+        menuView = null
+    }
 
-        resultParams = WindowManager.LayoutParams(
+    private fun ensureResultView() {
+        if (resultView != null) return
+        val rv = LayoutInflater.from(this).inflate(R.layout.result_overlay, null)
+        val rp = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
             PixelFormat.TRANSLUCENT
-        ).apply {
-            gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-            y = 200
+        ).apply { gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; y = 100 }
+        wm.addView(rv, rp); resultView = rv
+    }
+
+    private fun showLoading() {
+        ensureResultView()
+        resultView?.findViewById<TextView>(R.id.resultBestMove)?.text = "..."
+        resultView?.findViewById<TextView>(R.id.resultPercent)?.text = "Analisis"
+        resultView?.findViewById<TextView>(R.id.resultFen)?.text = ""
+        resultView?.findViewById<ProgressBar>(R.id.resultProgress)?.progress = 0
+    }
+
+    private fun showResult(r: NovaAnalysisEngine.Result) {
+        ensureResultView()
+        val rv = resultView ?: return
+        rv.findViewById<TextView>(R.id.resultTurn)?.text =
+            if (r.turn == "w") "Putih" else "Hitam"
+        rv.findViewById<TextView>(R.id.resultBestMove)?.text = r.bestMove
+        rv.findViewById<TextView>(R.id.resultPercent)?.text = r.winPercent
+        rv.findViewById<TextView>(R.id.resultEval)?.text = r.evalText
+        rv.findViewById<TextView>(R.id.resultFen)?.text = r.fen.take(60)
+        rv.findViewById<ProgressBar>(R.id.resultProgress)?.progress = r.winProgress
+        val color = when {
+            r.winProgress >= 65 -> "#2E7D32"
+            r.winProgress <= 35 -> "#C62828"
+            else -> "#F9A825"
         }
-        wm.addView(resultView, resultParams)
-        resultView.visibility = View.GONE
+        rv.findViewById<TextView>(R.id.resultPercent)?.setTextColor(
+            android.graphics.Color.parseColor(color))
     }
 
     private fun toggleAutoMode() {
         isAutoMode = !isAutoMode
+        Toast.makeText(this,
+            if (isAutoMode) "Auto mode ON" else "Auto mode OFF", Toast.LENGTH_SHORT).show()
         if (isAutoMode) {
-            resultView.visibility = View.VISIBLE
-            resultText.text = getString(R.string.auto_mode_on)
             autoThread = thread {
                 while (isAutoMode) {
                     triggerScan()
-                    try { Thread.sleep(2000) } catch (_: InterruptedException) { break }
+                    try { Thread.sleep(2500) } catch (_: InterruptedException) { break }
                 }
             }
         } else {
-            autoThread?.interrupt()
-            autoThread = null
-            resultText.text = getString(R.string.auto_mode_off)
-            uiHandler.postDelayed({
-                if (!isAutoMode) resultView.visibility = View.GONE
-            }, 1500)
+            autoThread?.interrupt(); autoThread = null
         }
     }
 
     private fun triggerScan() {
-        val frame = NovaCaptureService.latestFrame ?: return
-        resultView.visibility = View.VISIBLE
-        resultText.text = getString(R.string.scanning)
+        val frame = NovaCaptureService.latestFrame ?: run {
+            Toast.makeText(this, "Layar belum tertangkap", Toast.LENGTH_SHORT).show()
+            return
+        }
+        uiHandler.post { showLoading() }
         thread {
             val result = NovaAnalysisEngine.analyze(frame)
             uiHandler.post {
-                resultView.visibility = View.VISIBLE
-                resultText.text = result
+                if (result != null) showResult(result)
+                else Toast.makeText(this, "Papan tidak terdeteksi", Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -145,9 +197,10 @@ class NovaFloatingService : Service() {
         super.onDestroy()
         isAutoMode = false
         autoThread?.interrupt()
-        autoThread = null
-        if (::floatingView.isInitialized) try { wm.removeView(floatingView) } catch (_: Exception) {}
-        if (::resultView.isInitialized) try { wm.removeView(resultView) } catch (_: Exception) {}
+        hideMenu()
+        try { if (::floatingView.isInitialized) wm.removeView(floatingView) } catch (_: Exception) {}
+        resultView?.let { try { wm.removeView(it) } catch (_: Exception) {} }
+        resultView = null
     }
 
     override fun onBind(intent: Intent?): IBinder? = null

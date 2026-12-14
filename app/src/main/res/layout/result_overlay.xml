@@ -1,17 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="wrap_content"
-    android:layout_height="wrap_content"
-    android:background="@color/nova_overlay_bg"
-    android:orientation="vertical"
-    android:padding="12dp">
-
-    <TextView
-        android:id="@+id/resultText"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:fontFamily="monospace"
-        android:text="@string/scanning"
-        android:textColor="@color/nova_text"
-        android:textSize="13sp" />
+    android:layout_width="300dp" android:layout_height="wrap_content"
+    android:orientation="vertical" android:background="@drawable/result_bg"
+    android:elevation="10dp" android:padding="16dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:id="@+id/resultTitle" android:layout_width="0dp"
+            android:layout_height="wrap_content" android:layout_weight="1"
+            android:text="NOVA CHESS" android:textSize="12sp" android:textStyle="bold"
+            android:textColor="#1565C0" android:letterSpacing="0.1" />
+        <TextView android:id="@+id/resultTurn" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:text="Putih"
+            android:textSize="11sp" android:textColor="#757575" />
+    </LinearLayout>
+    <View android:layout_width="match_parent" android:layout_height="1dp"
+        android:background="#EEEEEE" android:layout_marginVertical="10dp" />
+    <TextView android:id="@+id/resultBestMove" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:text="e4" android:textSize="36sp"
+        android:textStyle="bold" android:textColor="#212121" android:fontFamily="monospace" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Langkah terbaik" android:textSize="11sp"
+        android:textColor="#9E9E9E" android:layout_marginBottom="12dp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Peluang Menang" android:textSize="11sp"
+        android:textColor="#616161" android:layout_marginBottom="4dp" />
+    <ProgressBar android:id="@+id/resultProgress" style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent" android:layout_height="8dp"
+        android:progressDrawable="@drawable/progress_win" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:layout_marginTop="6dp">
+        <TextView android:id="@+id/resultPercent" android:layout_width="0dp"
+            android:layout_height="wrap_content" android:layout_weight="1"
+            android:text="50.0%" android:textSize="16sp" android:textStyle="bold"
+            android:textColor="#2E7D32" />
+        <TextView android:id="@+id/resultEval" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:text="+0.0"
+            android:textSize="13sp" android:textColor="#757575" android:fontFamily="monospace" />
+    </LinearLayout>
+    <TextView android:id="@+id/resultFen" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:text="" android:textSize="9sp"
+        android:textColor="#BDBDBD" android:fontFamily="monospace"
+        android:layout_marginTop="10dp" android:maxLines="2" android:ellipsize="end" />
 </LinearLayout>
