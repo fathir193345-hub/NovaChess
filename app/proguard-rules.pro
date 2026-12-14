@@ -1,0 +1,5 @@
+-keep class org.opencv.** { *; }
+-keep class org.tensorflow.lite.** { *; }
+-keep class com.nova.chess.** { *; }
+-dontwarn org.opencv.**
+-dontwarn org.tensorflow.**

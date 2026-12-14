@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NOVA Chess</string>
+    <string name="start_nova">Mulai NOVA</string>
+    <string name="stop_nova">Matikan NOVA</string>
+    <string name="status_ready">Siap memulai</string>
+    <string name="status_active">NOVA aktif — cari logo NOVA di layar</string>
+    <string name="status_stopped">NOVA dimatikan</string>
+    <string name="notif_channel_name">NOVA Chess Service</string>
+    <string name="notif_title">NOVA CHESS aktif</string>
+    <string name="notif_text">Tap logo = scan, long-press = auto mode</string>
+    <string name="perm_overlay_required">Izin overlay diperlukan</string>
+    <string name="perm_capture_required">Izin capture layar diperlukan</string>
+    <string name="init_opencv_failed">OpenCV gagal dimuat</string>
+    <string name="init_stockfish_failed">Stockfish gagal dimuat</string>
+    <string name="scanning">🔍 Menganalisis…</string>
+    <string name="board_not_found">❌ Papan catur tidak terdeteksi</string>
+    <string name="auto_mode_on">🤖 AUTO MODE ON — scan tiap 2 detik</string>
+    <string name="auto_mode_off">AUTO MODE OFF</string>
+</resources>
