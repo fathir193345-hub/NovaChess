@@ -10,20 +10,33 @@ object PieceClassifier {
     private var initialized = false
     private const val TPL = 64
 
-    fun init(context: Context) {
-        if (initialized) return
-        for (s in listOf("wK","wQ","wR","wB","wN","wP","bK","bQ","bR","bB","bN","bP")) {
-            try {
-                val bmp = android.graphics.BitmapFactory.decodeStream(
-                    context.assets.open("pieces/$s.png"))
-                val m = Mat(); Utils.bitmapToMat(bmp, m)
-                Imgproc.cvtColor(m, m, Imgproc.COLOR_RGBA2GRAY)
-                Imgproc.resize(m, m, Size(TPL.toDouble(), TPL.toDouble()))
-                Imgproc.equalizeHist(m, m)
-                templates[s] = m
-            } catch (_: Exception) {}
+    @Volatile var ready = false
+    @Volatile var lastError: String? = null
+
+    fun init(context: Context): Boolean {
+        if (initialized) return ready
+        try {
+            for (s in listOf("wK","wQ","wR","wB","wN","wP","bK","bQ","bR","bB","bN","bP")) {
+                try {
+                    val bmp = android.graphics.BitmapFactory.decodeStream(
+                        context.assets.open("pieces/$s.png"))
+                    if (bmp == null) continue
+                    val m = Mat(); Utils.bitmapToMat(bmp, m)
+                    Imgproc.cvtColor(m, m, Imgproc.COLOR_RGBA2GRAY)
+                    Imgproc.resize(m, m, Size(TPL.toDouble(), TPL.toDouble()))
+                    Imgproc.equalizeHist(m, m)
+                    templates[s] = m
+                } catch (t: Throwable) {
+                    android.util.Log.w("NOVA", "piece $s failed: ${t.message}")
+                }
+            }
+            initialized = true
+            ready = templates.size >= 10
+        } catch (t: Throwable) {
+            lastError = t.message
+            android.util.Log.e("NOVA", "PieceClassifier init err: ${t.message}")
         }
-        initialized = true
+        return ready
     }
 
     private fun isLight(cell: Mat): Boolean {
@@ -34,7 +47,7 @@ object PieceClassifier {
             val m = MatOfDouble(); val s = MatOfDouble()
             Core.meanStdDev(g, m, s)
             return m.toArray()[0] > 120.0
-        } catch (_: Exception) { return true }
+        } catch (_: Throwable) { return true }
     }
 
     private fun ratio(cell: Mat, light: Boolean): Double {
@@ -51,7 +64,7 @@ object PieceClassifier {
                 if (i > 165) b += v
             }
             return if (light) d / t else b / t
-        } catch (_: Exception) { return 0.0 }
+        } catch (_: Throwable) { return 0.0 }
     }
 
     fun classify(cell: Mat): String? {
@@ -74,7 +87,7 @@ object PieceClassifier {
             }
             val th = if (r > 0.15) 0.35 else 0.45
             return if (best > th) name else null
-        } catch (_: Exception) { return null }
+        } catch (_: Throwable) { return null }
     }
 
     fun toFenNotation(name: String): String = when (name) {
