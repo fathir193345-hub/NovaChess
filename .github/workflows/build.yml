@@ -28,18 +28,27 @@ jobs:
         id: setup-ndk
         with:
           ndk-version: r27c
+          add-to-path: true
 
       - name: Compile Stockfish for Android
         env:
           ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
         run: |
+          export PATH="${{ steps.setup-ndk.outputs.ndk-path }}/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
+          export ANDROID_NDK_ROOT="$ANDROID_NDK_HOME"
+          echo "=== Cek compiler NDK ==="
+          which aarch64-linux-android29-clang++ || echo "Compiler masih tidak ditemukan!"
+          echo "=== Clone Stockfish ==="
           git clone --depth 1 https://github.com/official-stockfish/Stockfish.git /tmp/sf
           cd /tmp/sf/src
+          echo "=== Compile Stockfish ==="
           make -j build ARCH=armv8 COMP=ndk
           make strip ARCH=armv8 COMP=ndk
+          echo "=== Copy binary ke assets ==="
           mkdir -p $GITHUB_WORKSPACE/app/src/main/assets
           cp stockfish $GITHUB_WORKSPACE/app/src/main/assets/stockfish
           chmod +x $GITHUB_WORKSPACE/app/src/main/assets/stockfish
+          echo "=== Verifikasi binary ==="
           file $GITHUB_WORKSPACE/app/src/main/assets/stockfish
 
       - name: Make gradlew executable
